@@ -1,6 +1,11 @@
 import React, { useEffect, useState } from 'react';
 
-const SOURCE_IMAGE = '/assets/aistudio/file_00000000775c8208b7686e6f5b08f4df_cf0231a9.png';
+function getReferenceArtworkUrl(): string {
+  const base = import.meta.env.BASE_URL.endsWith('/')
+    ? import.meta.env.BASE_URL
+    : `${import.meta.env.BASE_URL}/`;
+  return `${base}assets/aistudio/file_00000000775c8208b7686e6f5b08f4df_cf0231a9.png`;
+}
 
 export type ArtworkRegion =
   | 'hero_santa_box'
@@ -49,7 +54,7 @@ export const ReferenceArtworkSlice: React.FC<ReferenceArtworkSliceProps> = ({
     let cancelled = false;
     const img = new Image();
     img.crossOrigin = 'anonymous';
-    img.src = SOURCE_IMAGE;
+    img.src = getReferenceArtworkUrl();
 
     img.onload = () => {
       if (cancelled) return;
