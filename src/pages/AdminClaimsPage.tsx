@@ -1,37 +1,35 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Download, Search } from 'lucide-react';
 import { AdminLayout } from '../components/AdminLayout';
-import { giftDataService } from '../services/giftDataService';
+import { useAdminTimezone } from '../contexts/AdminTimezoneContext';
+import { giftDataService, isPermissionError } from '../services/giftDataService';
 import type { ClaimRecord } from '../types/christmas';
-
-function formatTimestamp(iso: string): string {
-  try {
-    return new Intl.DateTimeFormat('en-US', {
-      day: '2-digit',
-      month: 'short',
-      year: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit',
-      second: '2-digit',
-    }).format(new Date(iso));
-  } catch {
-    return iso;
-  }
-}
+import { formatAdminTimestamp } from '../utils/dateTime';
 
 export const AdminClaimsPage: React.FC = () => {
+  const { timeZone } = useAdminTimezone();
   const [claims, setClaims] = useState<ClaimRecord[]>([]);
   const [loading, setLoading] = useState(true);
+  const [authError, setAuthError] = useState<string | null>(null);
   const [query, setQuery] = useState('');
 
   useEffect(() => {
     let active = true;
     const load = async () => {
       setLoading(true);
-      const data = await giftDataService.listClaims();
-      if (!active) return;
-      setClaims(data);
-      setLoading(false);
+      setAuthError(null);
+      try {
+        const data = await giftDataService.listClaims();
+        if (!active) return;
+        setClaims(data);
+      } catch (err) {
+        if (!active) return;
+        if (isPermissionError(err)) {
+          setAuthError('You are not an authorized admin');
+        }
+      } finally {
+        if (active) setLoading(false);
+      }
     };
     void load();
     return () => {
@@ -57,7 +55,7 @@ export const AdminClaimsPage: React.FC = () => {
       `"${c.rewardTitle.replace(/"/g, '""')}"`,
       `"${c.campaignName.replace(/"/g, '""')}"`,
       c.claimedAt,
-      c.giftLinkId,
+      c.linkId,
     ]);
     const csv = [headers.join(','), ...rows.map((r) => r.join(','))].join('\n');
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
@@ -70,9 +68,9 @@ export const AdminClaimsPage: React.FC = () => {
   };
 
   return (
-    <AdminLayout title="Claims">
-      <div className="w-full max-w-full rounded-2xl border border-[#A8DDF5]/15 bg-[#0B1D36]/90 shadow-[0_8px_28px_rgba(0,0,0,0.28)] overflow-hidden">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#A8DDF5]/12 px-4 py-4 sm:px-6">
+    <AdminLayout title="Claims" authError={authError}>
+      <div className="w-full max-w-full rounded-2xl border border-[#E9D29A]/20 bg-[#0B1D36]/95 shadow-[0_10px_30px_rgba(0,0,0,0.3)] overflow-hidden">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E9D29A]/15 px-4 py-4 sm:px-6">
           <div className="relative w-full sm:flex-1 sm:max-w-sm min-w-0">
             <Search
               className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#C9D8E8]/60"
@@ -91,7 +89,7 @@ export const AdminClaimsPage: React.FC = () => {
             type="button"
             onClick={handleExportCsv}
             disabled={filtered.length === 0}
-            className="inline-flex items-center gap-2 rounded-xl border border-[#A8DDF5]/25 bg-[#102B4C] px-4 py-2 text-xs font-semibold text-[#F8FCFF] hover:border-[#E9D29A]/60 hover:text-[#E9D29A] disabled:opacity-50 cursor-pointer whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-2 rounded-xl border border-[#E9D29A]/35 bg-gradient-to-r from-[#14532D]/45 to-[#102B4C] px-4 py-2 text-xs font-semibold text-[#FBF0D0] hover:border-[#E9D29A] disabled:opacity-50 cursor-pointer whitespace-nowrap shrink-0"
           >
             <Download className="h-3.5 w-3.5" aria-hidden="true" />
             Export Claims CSV ({filtered.length})
@@ -101,7 +99,7 @@ export const AdminClaimsPage: React.FC = () => {
         <div className="w-full overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
-              <tr className="border-b border-[#A8DDF5]/10 text-xs font-medium text-[#C9D8E8]/75">
+              <tr className="border-b border-[#E9D29A]/15 text-xs font-medium text-[#E9D29A]/85">
                 <th className="px-4 py-3.5 sm:pl-6 whitespace-nowrap">Customer</th>
                 <th className="px-4 py-3.5 whitespace-nowrap">Reward Awarded</th>
                 <th className="px-4 py-3.5 whitespace-nowrap">Campaign</th>
@@ -137,10 +135,10 @@ export const AdminClaimsPage: React.FC = () => {
                       {claim.campaignName}
                     </td>
                     <td className="px-4 py-3.5 font-mono-tabular text-xs text-[#C9D8E8]/85 whitespace-nowrap">
-                      {formatTimestamp(claim.claimedAt)}
+                      {formatAdminTimestamp(claim.claimedAt, timeZone)}
                     </td>
                     <td className="px-4 py-3.5 sm:pr-6 font-mono-tabular text-xs text-[#A8DDF5]/80 max-w-[140px] truncate">
-                      {claim.giftLinkId}
+                      {claim.linkId}
                     </td>
                   </tr>
                 ))}

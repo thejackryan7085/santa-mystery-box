@@ -6,8 +6,9 @@ export interface Reward {
   title: string;
   description: string;
   imageKey: 'winter-wonderland' | 'cozy-set' | 'snowflake' | 'aurora' | 'golden-bell' | 'custom';
-  weight: number;
+  /** 0 means unlimited inventory */
   maxQuantity: number;
+  claimedCount: number;
   remainingQuantity: number;
   enabled: boolean;
   createdAt: string;
@@ -17,7 +18,7 @@ export interface Campaign {
   id: string;
   name: string;
   status: CampaignStatus;
-  expiresAt: string; // ISO string
+  expiresAt: string | null; // ISO string or null
   activeRewardIds: string[];
   createdAt: string;
 }
@@ -25,23 +26,24 @@ export interface Campaign {
 export interface GiftLink {
   id: string;
   tokenHash: string;
-  /** Stored only in Demo Mode so admins can copy/export preview links */
+  /** Present in memory only right after generation or in Demo Mode; never stored in Firestore */
   demoToken: string;
   customerName: string;
-  campaignId: string;
+  campaignId: string | null;
   campaignName: string;
   status: GiftLinkStatus;
   rewardId: string | null;
   rewardTitle: string | null;
   rewardDescription: string | null;
   rewardImageKey: Reward['imageKey'] | null;
-  expiresAt: string;
+  expiresAt: string | null;
   createdAt: string;
   claimedAt: string | null;
 }
 
 export interface ClaimRecord {
   id: string;
+  linkId: string;
   giftLinkId: string;
   rewardId: string;
   rewardTitle: string;
@@ -72,7 +74,7 @@ export type GiftValidationState =
   | {
       status: 'valid_unclaimed';
       link: GiftLink;
-      campaign: Campaign;
+      campaign: Campaign | null;
     }
   | {
       status: 'already_claimed';
