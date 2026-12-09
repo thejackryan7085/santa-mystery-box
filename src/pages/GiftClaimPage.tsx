@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { AnimatePresence, motion } from 'motion/react';
 import confetti from 'canvas-confetti';
@@ -23,38 +23,185 @@ import type { ClaimResult, GiftValidationState, Reward } from '../types/christma
 import { audioEngine } from '../utils/audioEngine';
 import { formatCustomerLocalDateTime } from '../utils/dateTime';
 
+interface VisitClaimRecord {
+  reward: Reward;
+  claimedAt: string;
+  customerName: string;
+  acknowledged: boolean;
+}
+
+const VISIT_CLAIM_STORE_KEY = '__vsSantaVisitClaimedByToken';
+const SESSION_CLAIM_PREFIX = 'vs_santa_claim_receipt:';
+
+function getVisitClaimStore(): Map<string, VisitClaimRecord> {
+  const host = globalThis as Record<string, unknown>;
+  const existing = host[VISIT_CLAIM_STORE_KEY];
+  if (existing instanceof Map) {
+    return existing as Map<string, VisitClaimRecord>;
+  }
+  const created = new Map<string, VisitClaimRecord>();
+  host[VISIT_CLAIM_STORE_KEY] = created;
+  return created;
+}
+
+const claimedInVisitByToken = getVisitClaimStore();
+
+function getSessionReceiptKey(token: string): string {
+  return `${SESSION_CLAIM_PREFIX}${token}`;
+}
+
+function saveSessionClaimReceipt(token: string, record: VisitClaimRecord): void {
+  if (!token || typeof window === 'undefined') return;
+  try {
+    window.sessionStorage.setItem(getSessionReceiptKey(token), JSON.stringify(record));
+  } catch {
+    // Ignore storage quota or privacy mode restrictions
+  }
+}
+
+function consumeSessionClaimReceipt(token: string): VisitClaimRecord | null {
+  if (!token || typeof window === 'undefined') return null;
+  const key = getSessionReceiptKey(token);
+  try {
+    const raw = window.sessionStorage.getItem(key);
+    if (!raw) return null;
+    // Consume immediately so a subsequent reload (genuinely new visit) shows already_claimed
+    window.sessionStorage.removeItem(key);
+    const parsed = JSON.parse(raw) as Partial<VisitClaimRecord>;
+    if (!parsed || !parsed.reward || typeof parsed.claimedAt !== 'string') {
+      return null;
+    }
+    return {
+      reward: parsed.reward,
+      claimedAt: parsed.claimedAt,
+      customerName: parsed.customerName || 'Holiday Guest',
+      acknowledged: Boolean(parsed.acknowledged),
+    };
+  } catch {
+    return null;
+  }
+}
+
+function resolveVisitClaimOnce(token: string): VisitClaimRecord | null {
+  if (!token) return null;
+  const inMemory = claimedInVisitByToken.get(token);
+  if (inMemory) return inMemory;
+  const fromSession = consumeSessionClaimReceipt(token);
+  if (fromSession) {
+    claimedInVisitByToken.set(token, fromSession);
+    return fromSession;
+  }
+  return null;
+}
+
 export const GiftClaimPage: React.FC = () => {
   const { token = '' } = useParams<{ token?: string }>();
+  const normalizedToken = token.trim();
   const navigate = useNavigate();
 
+  const [initialVisitClaim] = useState<VisitClaimRecord | null>(() =>
+    resolveVisitClaimOnce(normalizedToken)
+  );
+
   const [musicOn, setMusicOn] = useState<boolean>(() => audioEngine.getIsPlaying());
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState<boolean>(() => !initialVisitClaim);
   const [validation, setValidation] = useState<GiftValidationState | null>(null);
-  const [phase, setPhase] = useState<BoxOpenPhase>('idle');
+  const [phase, setPhase] = useState<BoxOpenPhase>(() =>
+    initialVisitClaim ? 'reveal' : 'idle'
+  );
   const [isOpening, setIsOpening] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [claimedReward, setClaimedReward] = useState<{
     reward: Reward;
     claimedAt: string;
     customerName: string;
-  } | null>(null);
-  const [acknowledged, setAcknowledged] = useState(false);
+  } | null>(() =>
+    initialVisitClaim
+      ? {
+          reward: initialVisitClaim.reward,
+          claimedAt: initialVisitClaim.claimedAt,
+          customerName: initialVisitClaim.customerName,
+        }
+      : null
+  );
+  const [acknowledged, setAcknowledged] = useState<boolean>(() =>
+    Boolean(initialVisitClaim?.acknowledged)
+  );
 
-  const loadValidation = useCallback(async () => {
-    setLoading(true);
-    setPhase('idle');
-    setClaimedReward(null);
-    setAcknowledged(false);
-    try {
-      const result = await giftDataService.validateGiftLink(token);
-      setValidation(result);
-    } finally {
-      setLoading(false);
-    }
-  }, [token]);
+  // Synchronous guards prevent duplicate taps or late async validation reads
+  // from overwriting a successful claim in the current visit.
+  const claimLockRef = useRef(Boolean(initialVisitClaim));
+  const claimSucceededRef = useRef(Boolean(initialVisitClaim));
+  const activeTokenRef = useRef(normalizedToken);
+  activeTokenRef.current = normalizedToken;
 
   useEffect(() => {
-    void loadValidation();
-  }, [loadValidation]);
+    let cancelled = false;
+
+    const visitClaim = resolveVisitClaimOnce(normalizedToken);
+
+    if (visitClaim) {
+      claimLockRef.current = true;
+      claimSucceededRef.current = true;
+      setLoading(false);
+      setPhase('reveal');
+      setIsOpening(false);
+      setErrorMessage(null);
+      setClaimedReward({
+        reward: visitClaim.reward,
+        claimedAt: visitClaim.claimedAt,
+        customerName: visitClaim.customerName,
+      });
+      setAcknowledged(visitClaim.acknowledged);
+      return () => {
+        cancelled = true;
+      };
+    }
+
+    claimLockRef.current = false;
+    claimSucceededRef.current = false;
+    setLoading(true);
+    setPhase('idle');
+    setIsOpening(false);
+    setErrorMessage(null);
+    setClaimedReward(null);
+    setAcknowledged(false);
+
+    const runInitialValidation = async () => {
+      try {
+        const result = await giftDataService.validateGiftLink(normalizedToken);
+        if (
+          cancelled ||
+          claimSucceededRef.current ||
+          claimLockRef.current ||
+          (normalizedToken && claimedInVisitByToken.has(normalizedToken))
+        ) {
+          return;
+        }
+        setValidation(result);
+      } catch {
+        if (
+          cancelled ||
+          claimSucceededRef.current ||
+          claimLockRef.current ||
+          (normalizedToken && claimedInVisitByToken.has(normalizedToken))
+        ) {
+          return;
+        }
+        setValidation({ status: 'invalid' });
+      } finally {
+        if (!cancelled) {
+          setLoading(false);
+        }
+      }
+    };
+
+    void runInitialValidation();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [normalizedToken]);
 
   const fireChristmasConfetti = () => {
     const prefersReduced =
@@ -104,32 +251,106 @@ export const GiftClaimPage: React.FC = () => {
   };
 
   const handleBoxTap = async () => {
-    if (isOpening || !validation || validation.status !== 'valid_unclaimed') return;
+    if (
+      claimLockRef.current ||
+      claimSucceededRef.current ||
+      (normalizedToken && claimedInVisitByToken.has(normalizedToken)) ||
+      isOpening ||
+      !validation ||
+      validation.status !== 'valid_unclaimed'
+    ) {
+      return;
+    }
 
+    claimLockRef.current = true;
     setIsOpening(true);
+    setErrorMessage(null);
+
     // Step 1: Tap & Shake
     setPhase('tap');
     audioEngine.playBoxTap();
 
     await new Promise((r) => window.setTimeout(r, 650));
+    if (activeTokenRef.current !== normalizedToken) return;
 
-    // Step 2: Anticipation (light glows, lid loosens) + secure server/service claim
+    // Step 2: Anticipation (light glows, lid loosens) + atomic claim transaction
     setPhase('anticipation');
     audioEngine.playAnticipation();
 
-    const claimPromise = giftDataService.claimGiftLink(token);
-    const minAnticipationDelay = new Promise((r) => window.setTimeout(r, 950));
+    let claimResult: ClaimResult;
+    try {
+      const claimPromise = giftDataService.claimGiftLink(normalizedToken);
+      const minAnticipationDelay = new Promise((r) => window.setTimeout(r, 950));
+      const [result]: [ClaimResult, unknown] = await Promise.all([
+        claimPromise,
+        minAnticipationDelay,
+      ]);
+      claimResult = result;
+    } catch {
+      if (activeTokenRef.current !== normalizedToken || claimSucceededRef.current) return;
+      claimLockRef.current = false;
+      setPhase('idle');
+      setIsOpening(false);
+      setErrorMessage('Could not unseal your gift right now. Please tap the gift box again.');
+      return;
+    }
 
-    const [claimResult]: [ClaimResult, unknown] = await Promise.all([
-      claimPromise,
-      minAnticipationDelay,
-    ]);
+    if (activeTokenRef.current !== normalizedToken || claimSucceededRef.current) return;
 
     if (!claimResult.ok) {
       setPhase('idle');
       setIsOpening(false);
-      await loadValidation();
+
+      if (claimResult.errorState === 'already_claimed') {
+        const existing = claimResult.existingReward;
+        setValidation({
+          status: 'already_claimed',
+          link: {
+            ...validation.link,
+            status: 'claimed',
+            rewardTitle: existing?.title || validation.link.rewardTitle,
+            rewardDescription: existing?.description || validation.link.rewardDescription,
+            rewardImageKey: existing?.imageKey || validation.link.rewardImageKey,
+            claimedAt: existing?.claimedAt || new Date().toISOString(),
+          },
+          rewardTitle: existing?.title || 'Winter Wonderland Gift Box',
+          rewardDescription:
+            existing?.description || 'Your exclusive Victoria Smith Christmas surprise.',
+          rewardImageKey: existing?.imageKey || 'winter-wonderland',
+          claimedAt: existing?.claimedAt || new Date().toISOString(),
+        });
+      } else if (claimResult.errorState === 'expired') {
+        setValidation({ status: 'expired', reason: 'link_expired' });
+      } else if (claimResult.errorState === 'campaign_blocked') {
+        setValidation({
+          status: 'campaign_blocked',
+          campaignStatus: 'paused',
+          campaignName: validation.campaign?.name || 'Victoria Smith Holiday Campaign',
+        });
+      } else if (claimResult.errorState === 'no_inventory') {
+        claimLockRef.current = false;
+        setErrorMessage(claimResult.message);
+      } else {
+        setValidation({ status: 'invalid' });
+      }
       return;
+    }
+
+    // Lock in successful claim permanently for this visit (survives remounts/re-renders
+    // and a one-time preview reload via sessionStorage) and never re-read link state.
+    claimSucceededRef.current = true;
+    const revealedReward = {
+      reward: claimResult.reward,
+      claimedAt: claimResult.claim.claimedAt,
+      customerName: claimResult.link.customerName,
+    };
+    if (normalizedToken) {
+      const record: VisitClaimRecord = {
+        ...revealedReward,
+        acknowledged: false,
+      };
+      claimedInVisitByToken.set(normalizedToken, record);
+      saveSessionClaimReceipt(normalizedToken, record);
     }
 
     // Step 3: Burst (lid flies open, golden & icy particles burst + confetti explosion)
@@ -138,13 +359,10 @@ export const GiftClaimPage: React.FC = () => {
     fireChristmasConfetti();
 
     await new Promise((r) => window.setTimeout(r, 950));
+    if (activeTokenRef.current !== normalizedToken) return;
 
-    // Step 4: Reveal Congratulations Card
-    setClaimedReward({
-      reward: claimResult.reward,
-      claimedAt: claimResult.claim.claimedAt,
-      customerName: claimResult.link.customerName,
-    });
+    // Step 4: Reveal Congratulations Card with the reward returned by this claim
+    setClaimedReward(revealedReward);
     setPhase('reveal');
     audioEngine.playReveal();
     setIsOpening(false);
@@ -241,6 +459,10 @@ export const GiftClaimPage: React.FC = () => {
                 CONGRATULATIONS!
               </h1>
 
+              <h2 className="mt-1.5 font-display text-xs sm:text-sm font-bold tracking-[0.18em] text-[#A8DDF5] text-balance">
+                YOUR CHRISTMAS SURPRISE HAS ARRIVED!
+              </h2>
+
               <p className="mt-2 text-sm sm:text-base text-[#F8FCFF]">
                 Santa has selected a special gift for you.
               </p>
@@ -250,9 +472,9 @@ export const GiftClaimPage: React.FC = () => {
               </div>
 
               <div className="w-full rounded-2xl border border-[#E9D29A]/50 bg-gradient-to-b from-[#0C213D]/95 to-[#071426]/95 px-5 py-5 shadow-inner">
-                <h2 className="font-display text-xl sm:text-2xl font-bold text-[#E9D29A] text-balance">
+                <h3 className="font-display text-xl sm:text-2xl font-bold text-[#E9D29A] text-balance">
                   {claimedReward.reward.title}
-                </h2>
+                </h3>
                 <p className="mt-2 text-sm leading-relaxed text-[#C9D8E8]">
                   {claimedReward.reward.description}
                 </p>
@@ -288,7 +510,27 @@ export const GiftClaimPage: React.FC = () => {
               ) : (
                 <button
                   type="button"
-                  onClick={() => setAcknowledged(true)}
+                  onClick={() => {
+                    setAcknowledged(true);
+                    if (normalizedToken) {
+                      const existing = claimedInVisitByToken.get(normalizedToken);
+                      if (existing) {
+                        const updated: VisitClaimRecord = {
+                          ...existing,
+                          acknowledged: true,
+                        };
+                        claimedInVisitByToken.set(normalizedToken, updated);
+                        try {
+                          const key = getSessionReceiptKey(normalizedToken);
+                          if (window.sessionStorage.getItem(key) !== null) {
+                            saveSessionClaimReceipt(normalizedToken, updated);
+                          }
+                        } catch {
+                          // Ignore storage restrictions
+                        }
+                      }
+                    }
+                  }}
                   className="mt-6 inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-full border-2 border-[#FFF5D6]/80 bg-gradient-to-b from-[#F5E2B2] via-[#E9D29A] to-[#C9A45C] px-8 py-3.5 text-sm font-bold tracking-wider text-[#071426] shadow-[0_10px_30px_rgba(233,210,154,0.35)] transition-transform duration-200 hover:scale-[1.02] cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F8FCFF]"
                 >
                   AWESOME! THANK YOU
@@ -342,10 +584,19 @@ export const GiftClaimPage: React.FC = () => {
                   exit={{ opacity: 0 }}
                   className="flex flex-col items-center gap-3"
                 >
+                  {errorMessage && (
+                    <p
+                      role="alert"
+                      className="max-w-sm rounded-xl border border-rose-400/40 bg-[#450A0A]/80 px-4 py-2 text-xs text-rose-100"
+                    >
+                      {errorMessage}
+                    </p>
+                  )}
                   <button
                     type="button"
+                    disabled={isOpening}
                     onClick={handleBoxTap}
-                    className="inline-flex items-center justify-center gap-2.5 rounded-full border-2 border-[#FFF5D6]/80 bg-gradient-to-b from-[#F5E2B2] via-[#E9D29A] to-[#C9A45C] px-8 py-4 text-sm sm:text-base font-bold tracking-wide text-[#071426] shadow-[0_10px_35px_rgba(233,210,154,0.45),0_0_24px_rgba(185,28,28,0.28)] transition-transform duration-200 hover:scale-[1.03] active:scale-[0.98] cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F8FCFF]"
+                    className="inline-flex items-center justify-center gap-2.5 rounded-full border-2 border-[#FFF5D6]/80 bg-gradient-to-b from-[#F5E2B2] via-[#E9D29A] to-[#C9A45C] px-8 py-4 text-sm sm:text-base font-bold tracking-wide text-[#071426] shadow-[0_10px_35px_rgba(233,210,154,0.45),0_0_24px_rgba(185,28,28,0.28)] transition-transform duration-200 hover:scale-[1.03] active:scale-[0.98] cursor-pointer whitespace-nowrap disabled:opacity-60 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F8FCFF]"
                   >
                     <Gift className="h-5 w-5 text-[#7F1D1D]" aria-hidden="true" />
                     TAP TO OPEN YOUR GIFT
@@ -379,7 +630,7 @@ export const GiftClaimPage: React.FC = () => {
         )}
 
         {/* STATE: ALREADY CLAIMED */}
-        {!loading && validation?.status === 'already_claimed' && (
+        {!loading && !claimedReward && validation?.status === 'already_claimed' && (
           <motion.section
             initial={{ opacity: 0, y: 18 }}
             animate={{ opacity: 1, y: 0 }}
@@ -430,7 +681,7 @@ export const GiftClaimPage: React.FC = () => {
         )}
 
         {/* STATE: EXPIRED */}
-        {!loading && validation?.status === 'expired' && (
+        {!loading && !claimedReward && validation?.status === 'expired' && (
           <motion.section
             initial={{ opacity: 0, y: 18 }}
             animate={{ opacity: 1, y: 0 }}
@@ -461,7 +712,7 @@ export const GiftClaimPage: React.FC = () => {
         )}
 
         {/* STATE: CAMPAIGN PAUSED OR ENDED */}
-        {!loading && validation?.status === 'campaign_blocked' && (
+        {!loading && !claimedReward && validation?.status === 'campaign_blocked' && (
           <motion.section
             initial={{ opacity: 0, y: 18 }}
             animate={{ opacity: 1, y: 0 }}
@@ -489,7 +740,7 @@ export const GiftClaimPage: React.FC = () => {
         )}
 
         {/* STATE: INVALID */}
-        {!loading && (!validation || validation.status === 'invalid') && (
+        {!loading && !claimedReward && (!validation || validation.status === 'invalid') && (
           <motion.section
             initial={{ opacity: 0, y: 18 }}
             animate={{ opacity: 1, y: 0 }}
