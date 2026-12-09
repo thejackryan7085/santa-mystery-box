@@ -1,0 +1,6 @@
+{
+  "name": "Victoria Smith — Santa's Mystery Gift Box",
+  "description": "A magical interactive Christmas mystery gift experience and reward management platform by Victoria Smith.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

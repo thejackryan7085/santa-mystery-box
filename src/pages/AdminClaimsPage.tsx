@@ -1,0 +1,153 @@
+import React, { useEffect, useMemo, useState } from 'react';
+import { Download, Search } from 'lucide-react';
+import { AdminLayout } from '../components/AdminLayout';
+import { giftDataService } from '../services/giftDataService';
+import type { ClaimRecord } from '../types/christmas';
+
+function formatTimestamp(iso: string): string {
+  try {
+    return new Intl.DateTimeFormat('en-US', {
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+    }).format(new Date(iso));
+  } catch {
+    return iso;
+  }
+}
+
+export const AdminClaimsPage: React.FC = () => {
+  const [claims, setClaims] = useState<ClaimRecord[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [query, setQuery] = useState('');
+
+  useEffect(() => {
+    let active = true;
+    const load = async () => {
+      setLoading(true);
+      const data = await giftDataService.listClaims();
+      if (!active) return;
+      setClaims(data);
+      setLoading(false);
+    };
+    void load();
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!q) return claims;
+    return claims.filter(
+      (c) =>
+        c.customerName.toLowerCase().includes(q) ||
+        c.rewardTitle.toLowerCase().includes(q) ||
+        c.campaignName.toLowerCase().includes(q)
+    );
+  }, [claims, query]);
+
+  const handleExportCsv = () => {
+    const headers = ['Customer', 'Reward', 'Campaign', 'Claimed At', 'Link ID'];
+    const rows = filtered.map((c) => [
+      `"${c.customerName.replace(/"/g, '""')}"`,
+      `"${c.rewardTitle.replace(/"/g, '""')}"`,
+      `"${c.campaignName.replace(/"/g, '""')}"`,
+      c.claimedAt,
+      c.giftLinkId,
+    ]);
+    const csv = [headers.join(','), ...rows.map((r) => r.join(','))].join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `victoria-smith-claims-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  return (
+    <AdminLayout title="Claims">
+      <div className="w-full max-w-full rounded-2xl border border-[#A8DDF5]/15 bg-[#0B1D36]/90 shadow-[0_8px_28px_rgba(0,0,0,0.28)] overflow-hidden">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#A8DDF5]/12 px-4 py-4 sm:px-6">
+          <div className="relative w-full sm:flex-1 sm:max-w-sm min-w-0">
+            <Search
+              className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#C9D8E8]/60"
+              aria-hidden="true"
+            />
+            <input
+              type="text"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Search claims by customer, reward, or campaign..."
+              className="w-full rounded-xl border border-[#A8DDF5]/20 bg-[#071426] pl-9 pr-3 py-2 text-xs sm:text-sm text-[#F8FCFF] placeholder:text-[#C9D8E8]/45 focus:border-[#E9D29A] focus:outline-none"
+            />
+          </div>
+
+          <button
+            type="button"
+            onClick={handleExportCsv}
+            disabled={filtered.length === 0}
+            className="inline-flex items-center gap-2 rounded-xl border border-[#A8DDF5]/25 bg-[#102B4C] px-4 py-2 text-xs font-semibold text-[#F8FCFF] hover:border-[#E9D29A]/60 hover:text-[#E9D29A] disabled:opacity-50 cursor-pointer whitespace-nowrap shrink-0"
+          >
+            <Download className="h-3.5 w-3.5" aria-hidden="true" />
+            Export Claims CSV ({filtered.length})
+          </button>
+        </div>
+
+        <div className="w-full overflow-x-auto">
+          <table className="w-full text-left border-collapse">
+            <thead>
+              <tr className="border-b border-[#A8DDF5]/10 text-xs font-medium text-[#C9D8E8]/75">
+                <th className="px-4 py-3.5 sm:pl-6 whitespace-nowrap">Customer</th>
+                <th className="px-4 py-3.5 whitespace-nowrap">Reward Awarded</th>
+                <th className="px-4 py-3.5 whitespace-nowrap">Campaign</th>
+                <th className="px-4 py-3.5 whitespace-nowrap">Claimed At</th>
+                <th className="px-4 py-3.5 sm:pr-6 whitespace-nowrap">Link Reference</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[#A8DDF5]/10 text-sm">
+              {loading && (
+                <tr>
+                  <td colSpan={5} className="px-6 py-10 text-center text-xs text-[#C9D8E8]">
+                    Loading claim records...
+                  </td>
+                </tr>
+              )}
+              {!loading && filtered.length === 0 && (
+                <tr>
+                  <td colSpan={5} className="px-6 py-10 text-center text-sm text-[#C9D8E8]">
+                    No claimed gifts recorded yet.
+                  </td>
+                </tr>
+              )}
+              {!loading &&
+                filtered.map((claim) => (
+                  <tr key={claim.id} className="hover:bg-[#102B4C]/35 transition-colors">
+                    <td className="px-4 py-3.5 sm:pl-6 font-medium text-[#F8FCFF] max-w-[140px] truncate">
+                      {claim.customerName}
+                    </td>
+                    <td className="px-4 py-3.5 text-[#E9D29A] font-medium max-w-[180px] truncate">
+                      {claim.rewardTitle}
+                    </td>
+                    <td className="px-4 py-3.5 text-[#C9D8E8] max-w-[180px] truncate">
+                      {claim.campaignName}
+                    </td>
+                    <td className="px-4 py-3.5 font-mono-tabular text-xs text-[#C9D8E8]/85 whitespace-nowrap">
+                      {formatTimestamp(claim.claimedAt)}
+                    </td>
+                    <td className="px-4 py-3.5 sm:pr-6 font-mono-tabular text-xs text-[#A8DDF5]/80 max-w-[140px] truncate">
+                      {claim.giftLinkId}
+                    </td>
+                  </tr>
+                ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </AdminLayout>
+  );
+};
