@@ -18,11 +18,10 @@ import {
 import {
   onAuthStateChanged,
   signInWithEmailAndPassword,
-  signInWithPopup,
   signOut,
   type User,
 } from 'firebase/auth';
-import { auth, db, googleProvider } from '../lib/firebase';
+import { auth, db } from '../lib/firebase';
 import type {
   AdminSettings,
   Campaign,
@@ -156,7 +155,6 @@ export interface GiftDataService {
   isAdminAuthenticated(): boolean;
   onAuthChange(cb: (user: { email: string | null } | null) => void): () => void;
   loginAdmin(email: string, password: string): Promise<{ ok: boolean; error?: string; email?: string }>;
-  loginAdminWithGoogle(): Promise<{ ok: boolean; error?: string; email?: string }>;
   logoutAdmin(): Promise<void>;
   getAdminEmail(): string | null;
 
@@ -599,22 +597,6 @@ const firebaseDataService: GiftDataService = {
       return {
         ok: false,
         error: (err as { message?: string })?.message || 'Sign-in failed.',
-      };
-    }
-  },
-
-  async loginAdminWithGoogle() {
-    try {
-      const cred = await signInWithPopup(auth, googleProvider);
-      return { ok: true, email: cred.user.email || '' };
-    } catch (err: unknown) {
-      const code = (err as { code?: string })?.code || '';
-      if (code === 'auth/popup-closed-by-user') {
-        return { ok: false, error: 'Google sign-in popup was closed before completing.' };
-      }
-      return {
-        ok: false,
-        error: (err as { message?: string })?.message || 'Google sign-in failed.',
       };
     }
   },
@@ -1536,10 +1518,6 @@ const demoDataService: GiftDataService = {
       // Ignore
     }
     return { ok: true, email: cleanEmail };
-  },
-
-  async loginAdminWithGoogle() {
-    return this.loginAdmin('admin@victoriasmith.demo', 'demo-preview');
   },
 
   async logoutAdmin(): Promise<void> {

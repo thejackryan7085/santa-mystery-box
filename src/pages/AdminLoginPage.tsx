@@ -35,18 +35,6 @@ export const AdminLoginPage: React.FC = () => {
     navigate('/admin/dashboard');
   };
 
-  const handleGoogleSignIn = async () => {
-    setError(null);
-    setSubmitting(true);
-    const res = await giftDataService.loginAdminWithGoogle();
-    setSubmitting(false);
-    if (!res.ok) {
-      setError(res.error || 'Google sign-in failed.');
-      return;
-    }
-    navigate('/admin/dashboard');
-  };
-
   return (
     <div className="relative min-h-screen w-full overflow-x-hidden bg-[#071426] text-[#F8FCFF] flex flex-col">
       <div
@@ -129,27 +117,6 @@ export const AdminLoginPage: React.FC = () => {
               {submitting ? 'Signing In...' : 'Sign In with Email'}
             </button>
           </form>
-
-          <div className="my-5 flex items-center gap-3">
-            <span className="h-px flex-1 bg-[#E9D29A]/20" />
-            <span className="text-xs text-[#C9D8E8]/60">or</span>
-            <span className="h-px flex-1 bg-[#E9D29A]/20" />
-          </div>
-
-          <button
-            type="button"
-            onClick={handleGoogleSignIn}
-            disabled={submitting}
-            className="w-full inline-flex items-center justify-center gap-2.5 rounded-xl border border-[#E9D29A]/30 bg-gradient-to-r from-[#14532D]/40 via-[#102B4C] to-[#14532D]/40 px-5 py-3 text-sm font-semibold text-[#F8FCFF] hover:border-[#E9D29A]/65 hover:text-[#E9D29A] transition-colors disabled:opacity-60 cursor-pointer"
-          >
-            <svg className="h-4 w-4" viewBox="0 0 24 24" aria-hidden="true">
-              <path
-                fill="#EA4335"
-                d="M12 10.2v3.9h5.5c-.2 1.3-1.5 3.8-5.5 3.8-3.3 0-6-2.7-6-6s2.7-6 6-6c1.9 0 3.1.8 3.8 1.5l2.6-2.5C16.7 3.3 14.6 2.4 12 2.4 6.7 2.4 2.4 6.7 2.4 12s4.3 9.6 9.6 9.6c5.5 0 9.2-3.9 9.2-9.4 0-.6-.1-1.1-.2-1.6H12z"
-              />
-            </svg>
-            Sign In with Google
-          </button>
 
           <div className="mt-6 text-center">
             <Link
