@@ -26,7 +26,7 @@ export const RewardArtBadge: React.FC<RewardArtBadgeProps> = ({
 
   return (
     <div
-      className={`relative flex items-center justify-center rounded-2xl border border-[#E9D29A]/40 shadow-[0_0_32px_rgba(233,210,154,0.22)] overflow-hidden shrink-0 ${dim}`}
+      className={`relative flex items-center justify-center rounded-2xl border border-[#E9D29A]/50 shadow-[inset_0_1px_0_rgba(255,248,225,0.22),0_12px_36px_rgba(233,210,154,0.2)] overflow-hidden shrink-0 ${dim}`}
       style={{
         background: `radial-gradient(circle at 35% 25%, ${p.from}, ${p.to})`,
       }}

@@ -122,7 +122,7 @@ export const AdminCampaignsPage: React.FC = () => {
     <AdminLayout title="Campaigns" authError={authError}>
       <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
         <div>
-          <h2 className="font-display text-lg sm:text-xl font-bold text-[#FBF0D0]">
+          <h2 className="font-display text-lg sm:text-xl font-bold tracking-[0.06em] bg-gradient-to-b from-[#FFF8E3] via-[#ECD396] to-[#C8A152] bg-clip-text text-transparent">
             Campaign Lifecycle &amp; Enforcement
           </h2>
           <p className="mt-0.5 text-xs sm:text-sm text-[#C9D8E8]/80">
@@ -133,9 +133,9 @@ export const AdminCampaignsPage: React.FC = () => {
         <button
           type="button"
           onClick={openCreateModal}
-          className="inline-flex items-center gap-2 rounded-xl border border-[#FFF5D6]/50 bg-gradient-to-b from-[#F5E2B2] via-[#E9D29A] to-[#C9A45C] px-4 py-2.5 text-sm font-bold text-[#071426] shadow-[0_8px_20px_rgba(233,210,154,0.22)] hover:scale-[1.01] transition-transform cursor-pointer whitespace-nowrap"
+          className="inline-flex items-center gap-2 rounded-xl border border-[#FFF8E4]/70 bg-gradient-to-b from-[#FFF3D1] via-[#E9CF92] to-[#BD913F] px-4 py-2.5 text-sm font-bold text-[#040B16] shadow-[inset_0_1px_0_rgba(255,255,255,0.7),0_10px_24px_rgba(233,210,154,0.25)] hover:brightness-105 transition-all cursor-pointer whitespace-nowrap"
         >
-          <Plus className="h-4 w-4" aria-hidden="true" />
+          <Plus className="h-4 w-4 text-[#6F1418]" aria-hidden="true" />
           New Campaign
         </button>
       </div>
@@ -145,13 +145,13 @@ export const AdminCampaignsPage: React.FC = () => {
           {Array.from({ length: 2 }).map((_, i) => (
             <div
               key={i}
-              className="h-36 rounded-2xl border border-[#E9D29A]/15 bg-[#0B1D36] animate-pulse"
+              className="h-36 rounded-2xl border border-[#E9D29A]/20 bg-[#0D1F3A] animate-pulse"
             />
           ))}
         </div>
       ) : campaigns.length === 0 ? (
-        <div className="rounded-2xl border border-[#E9D29A]/25 bg-[#0B1D36] p-12 text-center">
-          <p className="text-base font-medium text-[#FBF0D0]">No campaigns yet</p>
+        <div className="rounded-2xl border border-[#E9D29A]/35 bg-gradient-to-b from-[#0D1F3A]/96 to-[#050D1A]/99 p-12 text-center shadow-[inset_0_1px_0_rgba(255,248,225,0.1)]">
+          <p className="text-base font-medium text-[#FFF4D6]">No campaigns yet</p>
           <p className="mt-1 text-sm text-[#C9D8E8]/75">
             Create a Christmas campaign to organize links and rewards.
           </p>
@@ -166,26 +166,26 @@ export const AdminCampaignsPage: React.FC = () => {
             return (
               <div
                 key={camp.id}
-                className="rounded-2xl border border-[#E9D29A]/22 bg-gradient-to-b from-[#0D213D]/95 to-[#08162A]/95 p-5 sm:p-6 shadow-[0_10px_28px_rgba(0,0,0,0.3)]"
+                className="rounded-2xl border border-[#E9D29A]/35 bg-gradient-to-b from-[#0D1F3A]/96 via-[#081427]/98 to-[#050D1A]/99 p-5 sm:p-6 shadow-[inset_0_1px_0_rgba(255,248,225,0.1),0_14px_38px_rgba(2,6,14,0.55)]"
               >
                 <div className="flex flex-wrap items-start justify-between gap-4">
                   <div>
                     <div className="flex flex-wrap items-center gap-3">
-                      <h3 className="font-display text-lg font-bold text-[#F8FCFF]">
+                      <h3 className="font-display text-lg font-bold tracking-wide text-[#F8FCFF]">
                         {camp.name}
                       </h3>
                       {camp.status === 'active' && (
-                        <span className="inline-flex items-center rounded-full border border-emerald-400/40 bg-[#14532D]/60 px-2.5 py-0.5 text-xs font-medium text-emerald-200">
+                        <span className="inline-flex items-center rounded-full border border-emerald-400/40 bg-[#0E3F24]/70 px-2.5 py-0.5 text-xs font-medium text-emerald-200">
                           Active
                         </span>
                       )}
                       {camp.status === 'paused' && (
-                        <span className="inline-flex items-center rounded-full border border-[#E9D29A]/45 bg-[#E9D29A]/15 px-2.5 py-0.5 text-xs font-medium text-[#FBF0D0]">
+                        <span className="inline-flex items-center rounded-full border border-[#E9D29A]/45 bg-[#E9D29A]/12 px-2.5 py-0.5 text-xs font-medium text-[#FFF4D6]">
                           Paused · Claims Blocked
                         </span>
                       )}
                       {camp.status === 'ended' && (
-                        <span className="inline-flex items-center rounded-full border border-rose-400/40 bg-[#7F1D1D]/55 px-2.5 py-0.5 text-xs font-medium text-rose-200">
+                        <span className="inline-flex items-center rounded-full border border-rose-400/40 bg-[#6D1318]/60 px-2.5 py-0.5 text-xs font-medium text-rose-200">
                           Ended · Claims Blocked
                         </span>
                       )}
@@ -214,7 +214,7 @@ export const AdminCampaignsPage: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => void handleStatusChange(camp.id, 'active')}
-                        className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-400/40 bg-[#14532D]/55 px-3 py-1.5 text-xs font-semibold text-emerald-200 hover:bg-[#166534]/75 cursor-pointer"
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-400/40 bg-[#0E3F24]/65 px-3 py-1.5 text-xs font-semibold text-emerald-200 hover:bg-[#166534]/75 transition-colors cursor-pointer"
                       >
                         <Play className="h-3.5 w-3.5" aria-hidden="true" />
                         Start
@@ -224,7 +224,7 @@ export const AdminCampaignsPage: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => void handleStatusChange(camp.id, 'paused')}
-                        className="inline-flex items-center gap-1.5 rounded-lg border border-[#E9D29A]/45 bg-[#E9D29A]/15 px-3 py-1.5 text-xs font-semibold text-[#FBF0D0] hover:bg-[#E9D29A]/25 cursor-pointer"
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-[#E9D29A]/45 bg-[#E9D29A]/15 px-3 py-1.5 text-xs font-semibold text-[#FFF4D6] hover:bg-[#E9D29A]/25 transition-colors cursor-pointer"
                       >
                         <Pause className="h-3.5 w-3.5" aria-hidden="true" />
                         Pause
@@ -234,7 +234,7 @@ export const AdminCampaignsPage: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => void handleStatusChange(camp.id, 'ended')}
-                        className="inline-flex items-center gap-1.5 rounded-lg border border-[#991B1B]/60 bg-[#7F1D1D]/35 px-3 py-1.5 text-xs font-semibold text-rose-200 hover:bg-[#991B1B]/55 cursor-pointer"
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-[#991B1B]/60 bg-[#6D1318]/45 px-3 py-1.5 text-xs font-semibold text-rose-200 hover:bg-[#991B1B]/60 transition-colors cursor-pointer"
                       >
                         <Square className="h-3.5 w-3.5" aria-hidden="true" />
                         End
@@ -243,7 +243,7 @@ export const AdminCampaignsPage: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => openEditModal(camp)}
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-[#E9D29A]/30 bg-[#102B4C] px-3 py-1.5 text-xs font-medium text-[#F8FCFF] hover:border-[#E9D29A]/60 hover:text-[#E9D29A] cursor-pointer"
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-[#E9D29A]/35 bg-[#0D213D] px-3 py-1.5 text-xs font-medium text-[#FFF4D6] hover:border-[#E9D29A]/65 transition-colors cursor-pointer"
                     >
                       <Edit2 className="h-3.5 w-3.5" aria-hidden="true" />
                       Edit
@@ -257,8 +257,8 @@ export const AdminCampaignsPage: React.FC = () => {
       )}
 
       {modalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
-          <div className="w-full max-w-lg rounded-2xl border border-[#A8DDF5]/25 bg-[#0B1D36] p-6 shadow-2xl">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm">
+          <div className="w-full max-w-lg rounded-2xl border border-[#E9D29A]/40 bg-gradient-to-b from-[#0D1F3A] to-[#040B16] p-6 shadow-[0_24px_80px_rgba(0,0,0,0.85)]">
             <div className="flex items-center justify-between border-b border-[#A8DDF5]/12 pb-4">
               <h3 className="font-sans text-lg font-semibold text-[#F8FCFF]">
                 {editingId ? 'Edit Campaign' : 'Create Holiday Campaign'}

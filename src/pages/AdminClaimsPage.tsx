@@ -69,7 +69,7 @@ export const AdminClaimsPage: React.FC = () => {
 
   return (
     <AdminLayout title="Claims" authError={authError}>
-      <div className="w-full max-w-full rounded-2xl border border-[#E9D29A]/20 bg-[#0B1D36]/95 shadow-[0_10px_30px_rgba(0,0,0,0.3)] overflow-hidden">
+      <div className="w-full max-w-full rounded-2xl border border-[#E9D29A]/40 bg-gradient-to-b from-[#0D1F3A]/96 via-[#081427]/98 to-[#050D1A]/99 shadow-[inset_0_1px_0_rgba(255,248,225,0.12),0_18px_46px_rgba(2,6,14,0.62)] overflow-hidden">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E9D29A]/15 px-4 py-4 sm:px-6">
           <div className="relative w-full sm:flex-1 sm:max-w-sm min-w-0">
             <Search
@@ -81,7 +81,7 @@ export const AdminClaimsPage: React.FC = () => {
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search claims by customer, reward, or campaign..."
-              className="w-full rounded-xl border border-[#A8DDF5]/20 bg-[#071426] pl-9 pr-3 py-2 text-xs sm:text-sm text-[#F8FCFF] placeholder:text-[#C9D8E8]/45 focus:border-[#E9D29A] focus:outline-none"
+              className="w-full rounded-xl border border-[#E9D29A]/25 bg-[#040B16]/95 pl-9 pr-3 py-2 text-xs sm:text-sm text-[#F8FCFF] placeholder:text-[#C9D8E8]/45 focus:border-[#E9D29A] focus:ring-1 focus:ring-[#E9D29A]/35 focus:outline-none transition-all duration-200"
             />
           </div>
 
@@ -89,7 +89,7 @@ export const AdminClaimsPage: React.FC = () => {
             type="button"
             onClick={handleExportCsv}
             disabled={filtered.length === 0}
-            className="inline-flex items-center gap-2 rounded-xl border border-[#E9D29A]/35 bg-gradient-to-r from-[#14532D]/45 to-[#102B4C] px-4 py-2 text-xs font-semibold text-[#FBF0D0] hover:border-[#E9D29A] disabled:opacity-50 cursor-pointer whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-2 rounded-xl border border-[#E9D29A]/38 bg-gradient-to-r from-[#0E3F24]/55 to-[#0D213D] px-4 py-2 text-xs font-semibold text-[#FFF4D6] hover:border-[#E9D29A] transition-colors disabled:opacity-50 cursor-pointer whitespace-nowrap shrink-0"
           >
             <Download className="h-3.5 w-3.5" aria-hidden="true" />
             Export Claims CSV ({filtered.length})
@@ -99,7 +99,7 @@ export const AdminClaimsPage: React.FC = () => {
         <div className="w-full overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
-              <tr className="border-b border-[#E9D29A]/15 text-xs font-medium text-[#E9D29A]/85">
+              <tr className="border-b border-[#E9D29A]/15 text-xs font-medium text-[#E9D29A]/90">
                 <th className="px-4 py-3.5 sm:pl-6 whitespace-nowrap">Customer</th>
                 <th className="px-4 py-3.5 whitespace-nowrap">Reward Awarded</th>
                 <th className="px-4 py-3.5 whitespace-nowrap">Campaign</th>
@@ -107,7 +107,7 @@ export const AdminClaimsPage: React.FC = () => {
                 <th className="px-4 py-3.5 sm:pr-6 whitespace-nowrap">Link Reference</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#A8DDF5]/10 text-sm">
+            <tbody className="divide-y divide-[#E9D29A]/10 text-sm">
               {loading && (
                 <tr>
                   <td colSpan={5} className="px-6 py-10 text-center text-xs text-[#C9D8E8]">

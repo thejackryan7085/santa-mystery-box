@@ -248,32 +248,32 @@ export const MysteryGiftBox3D: React.FC<MysteryGiftBox3DProps> = ({
         }}
         animate={
           phase === 'idle'
-            ? { y: [0, -7, 0], scale: 1, rotate: 0 }
+            ? { y: [0, -6, 0], scale: 1, rotate: 0 }
             : phase === 'tap'
             ? {
                 scale: 1.07,
-                rotate: [0, -4, 4.5, -4, 3.5, -2, 0],
-                y: [0, -6, 2, -5, 0],
+                rotate: [0, -3.5, 4, -3.5, 3, -1.5, 0],
+                y: [0, -5, 2, -4, 0],
               }
             : phase === 'anticipation'
             ? {
                 scale: 1.1,
-                rotate: [0, -1.5, 1.5, -1, 1, 0],
+                rotate: [0, -1.2, 1.2, -0.8, 0.8, 0],
                 y: -4,
               }
             : { scale: 1.05, y: 8, rotate: 0 }
         }
         transition={
           phase === 'idle'
-            ? { duration: 3.6, repeat: Infinity, ease: 'easeInOut' }
+            ? { duration: 4.5, repeat: Infinity, ease: 'easeInOut' }
             : phase === 'tap'
-            ? { duration: 0.6, ease: 'easeInOut' }
+            ? { duration: 0.65, ease: [0.22, 1, 0.36, 1] }
             : phase === 'anticipation'
-            ? { duration: 0.45, repeat: Infinity, ease: 'easeInOut' }
-            : { duration: 0.5, ease: [0.16, 1, 0.3, 1] }
+            ? { duration: 0.5, repeat: Infinity, ease: 'easeInOut' }
+            : { duration: 0.65, ease: [0.22, 1, 0.36, 1] }
         }
-        whileHover={interactive && phase === 'idle' ? { scale: 1.04 } : undefined}
-        whileTap={interactive && phase === 'idle' ? { scale: 0.97 } : undefined}
+        whileHover={interactive && phase === 'idle' ? { scale: 1.035 } : undefined}
+        whileTap={interactive && phase === 'idle' ? { scale: 0.975 } : undefined}
         className={`relative z-10 w-[290px] h-[290px] sm:w-[340px] sm:h-[340px] flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E9D29A] rounded-3xl ${
           interactive ? 'cursor-pointer' : ''
         }`}

@@ -148,7 +148,7 @@ export interface GiftDataService {
 
   // Customer Gift Flow
   validateGiftLink(token: string): Promise<GiftValidationState>;
-  claimGiftLink(token: string): Promise<ClaimResult>;
+  claimGiftLink(token: string, customerName?: string): Promise<ClaimResult>;
   createQuickDemoLink(customerName?: string): Promise<GiftLink>;
 
   // Admin Auth
@@ -170,12 +170,12 @@ export interface GiftDataService {
   // Gift Links
   listGiftLinks(): Promise<GiftLink[]>;
   generateGiftLinksBatch(params: {
-    count: 1 | 10 | 50 | 100;
+    count: number;
     rewardId: string;
     campaignId: string;
     customCampaignName?: string;
     customerName?: string;
-    expiresAt: string;
+    expiresAt?: string | null;
   }): Promise<GiftLink[]>;
   deleteGiftLink(id: string): Promise<void>;
 
@@ -228,7 +228,7 @@ const firebaseDataService: GiftDataService = {
       id: linkSnap.id,
       tokenHash: data.tokenHash || linkSnap.id,
       demoToken: token.trim(),
-      customerName: data.customerName || 'Holiday Guest',
+      customerName: String(data.customerName || '').trim(),
       campaignId: data.campaignId ?? null,
       campaignName: '',
       status: data.status === 'claimed' ? 'claimed' : isPastTimestamp(data.expiresAt) ? 'expired' : 'unclaimed',
@@ -263,11 +263,18 @@ const firebaseDataService: GiftDataService = {
       };
     }
 
-    if (isPastTimestamp(data.expiresAt)) {
+    if (data.status && data.status !== 'unclaimed') {
+      return {
+        status: data.status === 'expired' ? 'expired' : 'invalid',
+        ...(data.status === 'expired' ? { reason: 'link_expired' as const, expiresAt: expiresAtIso || undefined } : {}),
+      } as GiftValidationState;
+    }
+
+    if (expiresAtIso && isPastTimestamp(data.expiresAt)) {
       return {
         status: 'expired',
         reason: 'link_expired',
-        expiresAt: expiresAtIso || undefined,
+        expiresAt: expiresAtIso,
       };
     }
 
@@ -311,7 +318,7 @@ const firebaseDataService: GiftDataService = {
     };
   },
 
-  async claimGiftLink(token: string): Promise<ClaimResult> {
+  async claimGiftLink(token: string, customerName = ''): Promise<ClaimResult> {
     if (!token || token.trim().length < 4) {
       return {
         ok: false,
@@ -352,12 +359,24 @@ const firebaseDataService: GiftDataService = {
             description,
             imageKey: inferImageKey(linkData.rewardTitle || ''),
             claimedAt: toIsoOrNull(linkData.claimedAt) || new Date().toISOString(),
+            customerName: String(linkData.customerName || '').trim(),
           },
           message: 'OH NO! SANTA HAS ALREADY DELIVERED YOUR GIFT!',
         };
       }
 
-      if (isPastTimestamp(linkData.expiresAt)) {
+      if (linkData.status !== 'unclaimed') {
+        return {
+          ok: false,
+          errorState: linkData.status === 'expired' ? 'expired' : 'invalid',
+          message:
+            linkData.status === 'expired'
+              ? 'THIS CHRISTMAS GIFT LINK HAS EXPIRED.'
+              : 'THIS GIFT LINK IS NOT VALID.',
+        };
+      }
+
+      if (linkData.expiresAt && isPastTimestamp(linkData.expiresAt)) {
         return {
           ok: false,
           errorState: 'expired',
@@ -420,19 +439,24 @@ const firebaseDataService: GiftDataService = {
       const maxQuantity = typeof rData.maxQuantity === 'number' ? rData.maxQuantity : 0;
       const claimedCount = typeof rData.claimedCount === 'number' ? rData.claimedCount : 0;
 
+      const resolvedCustomerName =
+        customerName.trim() || String(linkData.customerName || '').trim();
+
       // ATOMIC WRITES
-      // 1. Update link changing ONLY {status: 'claimed', claimedAt: serverTimestamp()}
+      // 1. Update link with claimed status, timestamp, and entered customerName
       tx.update(linkRef, {
         status: 'claimed',
         claimedAt: serverTimestamp(),
+        customerName: resolvedCustomerName,
       });
 
-      // 2. Create claims doc with EXACTLY {linkId, rewardId, rewardTitle, claimedAt}
+      // 2. Create claims doc with {linkId, rewardId, rewardTitle, customerName, claimedAt}
       const claimRef = doc(collection(db, 'claims'));
       tx.set(claimRef, {
         linkId: tokenHash,
         rewardId: assignedRewardId,
         rewardTitle,
+        customerName: resolvedCustomerName,
         claimedAt: serverTimestamp(),
       });
 
@@ -461,7 +485,7 @@ const firebaseDataService: GiftDataService = {
         id: tokenHash,
         tokenHash,
         demoToken: token.trim(),
-        customerName: linkData.customerName || 'Holiday Guest',
+        customerName: resolvedCustomerName,
         campaignId: linkData.campaignId ?? null,
         campaignName,
         status: 'claimed',
@@ -481,7 +505,7 @@ const firebaseDataService: GiftDataService = {
         rewardId: assignedRewardId,
         rewardTitle,
         rewardDescription,
-        customerName: updatedLink.customerName,
+        customerName: resolvedCustomerName,
         campaignId: updatedLink.campaignId || '',
         campaignName,
         claimedAt: nowIso,
@@ -496,7 +520,7 @@ const firebaseDataService: GiftDataService = {
     });
   },
 
-  async createQuickDemoLink(customerName = 'Holiday Guest'): Promise<GiftLink> {
+  async createQuickDemoLink(customerName = ''): Promise<GiftLink> {
     const rawToken = generateSecureToken(16);
     const tokenHash = await hashTokenSha256(rawToken);
     if (auth.currentUser) {
@@ -767,7 +791,7 @@ const firebaseDataService: GiftDataService = {
           id: d.id,
           tokenHash: data.tokenHash || d.id,
           demoToken: rawInSession,
-          customerName: String(data.customerName || 'Holiday Guest'),
+          customerName: String(data.customerName || '').trim(),
           campaignId,
           campaignName: campaignId ? campMap.get(campaignId) || '' : '',
           status: data.status === 'claimed' ? 'claimed' : expired ? 'expired' : 'unclaimed',
@@ -815,13 +839,17 @@ const firebaseDataService: GiftDataService = {
 
       let campaignId: string | null = params.campaignId || null;
       let campaignName = '';
+      const normalizedExpiresAt =
+        params.expiresAt && params.expiresAt.trim() ? params.expiresAt.trim() : null;
 
       if (params.customCampaignName && params.customCampaignName.trim()) {
         const trimmed = params.customCampaignName.trim();
         const newCampRef = await addDoc(collection(db, 'campaigns'), {
           name: trimmed,
           status: 'active',
-          expiresAt: params.expiresAt ? Timestamp.fromDate(new Date(params.expiresAt)) : null,
+          expiresAt: normalizedExpiresAt
+            ? Timestamp.fromDate(new Date(normalizedExpiresAt))
+            : null,
           createdAt: serverTimestamp(),
         });
         campaignId = newCampRef.id;
@@ -835,8 +863,8 @@ const firebaseDataService: GiftDataService = {
 
       const batch = writeBatch(db);
       const createdLinks: GiftLink[] = [];
-      const expiresAtTs = params.expiresAt
-        ? Timestamp.fromDate(new Date(params.expiresAt))
+      const expiresAtTs = normalizedExpiresAt
+        ? Timestamp.fromDate(new Date(normalizedExpiresAt))
         : null;
       const nowIso = new Date().toISOString();
 
@@ -847,7 +875,7 @@ const firebaseDataService: GiftDataService = {
           ? params.count > 1
             ? `${params.customerName.trim()} #${i + 1}`
             : params.customerName.trim()
-          : `Guest ${generateSecureToken(4).toUpperCase()}`;
+          : '';
 
         const docRef = doc(db, 'giftLinks', tokenHash);
         batch.set(docRef, {
@@ -875,7 +903,7 @@ const firebaseDataService: GiftDataService = {
           rewardTitle,
           rewardDescription: null,
           rewardImageKey: inferImageKey(rewardTitle),
-          expiresAt: params.expiresAt || null,
+          expiresAt: normalizedExpiresAt,
           createdAt: nowIso,
           claimedAt: null,
         });
@@ -994,7 +1022,7 @@ const firebaseDataService: GiftDataService = {
       for (const l of linksSnap.docs) {
         const d = l.data();
         linkMap.set(l.id, {
-          customerName: String(d.customerName || 'Holiday Guest'),
+          customerName: String(d.customerName || '').trim(),
           campaignId: String(d.campaignId || ''),
         });
       }
@@ -1004,6 +1032,8 @@ const firebaseDataService: GiftDataService = {
         const linkId = String(data.linkId || '');
         const linkInfo = linkMap.get(linkId);
         const campaignId = linkInfo?.campaignId || '';
+        const resolvedName =
+          String(data.customerName || '').trim() || linkInfo?.customerName || 'Holiday Guest';
         return {
           id: d.id,
           linkId,
@@ -1011,7 +1041,7 @@ const firebaseDataService: GiftDataService = {
           rewardId: String(data.rewardId || ''),
           rewardTitle: String(data.rewardTitle || ''),
           rewardDescription: '',
-          customerName: linkInfo?.customerName || 'Holiday Guest',
+          customerName: resolvedName,
           campaignId,
           campaignName: campaignId ? campMap.get(campaignId) || '' : 'Direct Gift',
           claimedAt: toIsoOrNull(data.claimedAt) || new Date().toISOString(),
@@ -1376,7 +1406,7 @@ const demoDataService: GiftDataService = {
     return { status: 'valid_unclaimed', link, campaign };
   },
 
-  async claimGiftLink(token: string): Promise<ClaimResult> {
+  async claimGiftLink(token: string, customerName = ''): Promise<ClaimResult> {
     const store = await getDemoStore();
     const tokenHash = await hashTokenSha256(token);
     const linkIndex = store.giftLinks.findIndex(
@@ -1395,11 +1425,22 @@ const demoDataService: GiftDataService = {
           description: link.rewardDescription || 'Your exclusive Victoria Smith Christmas surprise.',
           imageKey: link.rewardImageKey || 'winter-wonderland',
           claimedAt: link.claimedAt || link.createdAt,
+          customerName: String(link.customerName || '').trim(),
         },
         message: 'OH NO! SANTA HAS ALREADY DELIVERED YOUR GIFT!',
       };
     }
-    if (link.status === 'expired' || isPastTimestamp(link.expiresAt)) {
+    if (link.status !== 'unclaimed') {
+      return {
+        ok: false,
+        errorState: link.status === 'expired' ? 'expired' : 'invalid',
+        message:
+          link.status === 'expired'
+            ? 'THIS CHRISTMAS GIFT LINK HAS EXPIRED.'
+            : 'THIS GIFT LINK IS NOT VALID.',
+      };
+    }
+    if (link.expiresAt && isPastTimestamp(link.expiresAt)) {
       link.status = 'expired';
       saveDemoStore(store);
       return { ok: false, errorState: 'expired', message: 'THIS CHRISTMAS GIFT LINK HAS EXPIRED.' };
@@ -1432,6 +1473,7 @@ const demoDataService: GiftDataService = {
     }
 
     const claimedAt = new Date().toISOString();
+    const resolvedCustomerName = customerName.trim() || String(link.customerName || '').trim();
     preAssigned.claimedCount += 1;
     preAssigned.remainingQuantity =
       preAssigned.maxQuantity === 0
@@ -1441,6 +1483,7 @@ const demoDataService: GiftDataService = {
     const updatedLink: GiftLink = {
       ...link,
       status: 'claimed',
+      customerName: resolvedCustomerName,
       claimedAt,
     };
     store.giftLinks[linkIndex] = updatedLink;
@@ -1452,7 +1495,7 @@ const demoDataService: GiftDataService = {
       rewardId: preAssigned.id,
       rewardTitle: preAssigned.title,
       rewardDescription: preAssigned.description,
-      customerName: updatedLink.customerName || 'Holiday Guest',
+      customerName: resolvedCustomerName || 'Holiday Guest',
       campaignId: campaign?.id || '',
       campaignName: campaign?.name || '',
       claimedAt,
@@ -1463,7 +1506,7 @@ const demoDataService: GiftDataService = {
     return { ok: true, reward: preAssigned, link: updatedLink, claim: claimRecord };
   },
 
-  async createQuickDemoLink(customerName = 'Valued Guest'): Promise<GiftLink> {
+  async createQuickDemoLink(customerName = ''): Promise<GiftLink> {
     const store = await getDemoStore();
     const activeCamp = store.campaigns.find((c) => c.status === 'active') || store.campaigns[0];
     const reward = store.rewards.find((r) => r.enabled) || store.rewards[0];
@@ -1640,19 +1683,20 @@ const demoDataService: GiftDataService = {
     }
 
     let campaign = store.campaigns.find((c) => c.id === params.campaignId);
+    const normalizedExpiresAt =
+      params.expiresAt && params.expiresAt.trim() ? params.expiresAt.trim() : null;
     if (params.customCampaignName && params.customCampaignName.trim()) {
       const trimmed = params.customCampaignName.trim();
       campaign = {
         id: `camp_${generateSecureToken(7)}`,
         name: trimmed,
         status: 'active',
-        expiresAt: params.expiresAt,
+        expiresAt: normalizedExpiresAt,
         activeRewardIds: [],
         createdAt: new Date().toISOString(),
       };
       store.campaigns.unshift(campaign);
     }
-    if (!campaign) campaign = store.campaigns[0];
     const createdLinks: GiftLink[] = [];
     const nowIso = new Date().toISOString();
     for (let i = 0; i < params.count; i++) {
@@ -1662,7 +1706,7 @@ const demoDataService: GiftDataService = {
         ? params.count > 1
           ? `${params.customerName.trim()} #${i + 1}`
           : params.customerName.trim()
-        : `Guest ${generateSecureToken(4).toUpperCase()}`;
+        : '';
       createdLinks.push({
         id: `link_${generateSecureToken(8)}`,
         tokenHash,
@@ -1675,7 +1719,7 @@ const demoDataService: GiftDataService = {
         rewardTitle: reward.title,
         rewardDescription: reward.description,
         rewardImageKey: reward.imageKey,
-        expiresAt: params.expiresAt,
+        expiresAt: normalizedExpiresAt,
         createdAt: nowIso,
         claimedAt: null,
       });

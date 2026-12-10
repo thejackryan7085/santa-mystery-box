@@ -30,7 +30,7 @@ export const VictoriaCrownLogo: React.FC<VictoriaCrownLogoProps> = ({
     >
       {showImage && !imgError && (
         <div
-          className={`shrink-0 overflow-hidden rounded-xl border border-[#E9D29A]/55 bg-[#050A14] shadow-[0_0_16px_rgba(233,210,154,0.25)] ${
+          className={`shrink-0 overflow-hidden rounded-xl border border-[#E9D29A]/60 bg-[#040B16] shadow-[inset_0_1px_0_rgba(255,248,225,0.2),0_0_20px_rgba(233,210,154,0.22)] ${
             compact ? 'h-9 w-9 sm:h-10 sm:w-10' : 'h-10 w-10 sm:h-12 sm:w-12'
           }`}
         >
@@ -60,9 +60,9 @@ export const VictoriaCrownLogo: React.FC<VictoriaCrownLogoProps> = ({
           >
             <defs>
               <linearGradient id="vsGoldCrown" x1="0" y1="0" x2="64" y2="32" gradientUnits="userSpaceOnUse">
-                <stop offset="0%" stopColor="#FBF0D0" />
+                <stop offset="0%" stopColor="#FFF7DC" />
                 <stop offset="50%" stopColor="#E9D29A" />
-                <stop offset="100%" stopColor="#B8934A" />
+                <stop offset="100%" stopColor="#B88D3D" />
               </linearGradient>
             </defs>
             <path
@@ -81,7 +81,7 @@ export const VictoriaCrownLogo: React.FC<VictoriaCrownLogoProps> = ({
 
         {/* Wordmark */}
         <span
-          className={`font-display font-bold tracking-[0.14em] text-[#E9D29A] drop-shadow-[0_2px_8px_rgba(233,210,154,0.3)] whitespace-nowrap ${
+          className={`font-display font-bold tracking-[0.18em] bg-gradient-to-b from-[#FFF7DF] via-[#E9D29A] to-[#C8A152] bg-clip-text text-transparent drop-shadow-[0_2px_10px_rgba(233,210,154,0.28)] whitespace-nowrap ${
             compact ? 'text-xs sm:text-sm' : 'text-sm sm:text-base'
           }`}
         >
@@ -90,7 +90,7 @@ export const VictoriaCrownLogo: React.FC<VictoriaCrownLogoProps> = ({
 
         {/* Delicate snowflake filigree */}
         {!compact && (
-          <div className="flex items-center gap-1.5 mt-0.5 opacity-80" aria-hidden="true">
+          <div className="flex items-center gap-1.5 mt-0.5 opacity-85" aria-hidden="true">
             <span className="h-px w-6 bg-gradient-to-r from-transparent to-[#E9D29A]/70" />
             <svg viewBox="0 0 16 16" className="h-2.5 w-2.5 text-[#E9D29A]" fill="currentColor">
               <path d="M8 0L9.2 4.8L13.6 2.4L11.2 6.8L16 8L11.2 9.2L13.6 13.6L9.2 11.2L8 16L6.8 11.2L2.4 13.6L4.8 9.2L0 8L4.8 6.8L2.4 2.4L6.8 4.8L8 0Z" />

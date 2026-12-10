@@ -36,8 +36,8 @@ export const AdminSettingsPage: React.FC = () => {
   return (
     <AdminLayout title="Settings">
       <div className="max-w-2xl space-y-6">
-        <section className="rounded-2xl border border-[#E9D29A]/22 bg-gradient-to-b from-[#0D213D]/95 to-[#08162A]/95 p-6 shadow-[0_10px_30px_rgba(0,0,0,0.3)]">
-          <h2 className="font-display text-base sm:text-lg font-bold text-[#FBF0D0]">
+        <section className="rounded-2xl border border-[#E9D29A]/40 bg-gradient-to-b from-[#0D1F3A]/96 via-[#081427]/98 to-[#050D1A]/99 p-6 shadow-[inset_0_1px_0_rgba(255,248,225,0.12),0_18px_46px_rgba(2,6,14,0.62)]">
+          <h2 className="font-display text-base sm:text-lg font-bold tracking-[0.06em] bg-gradient-to-b from-[#FFF8E3] via-[#ECD396] to-[#C8A152] bg-clip-text text-transparent">
             Brand &amp; Campaign Preferences
           </h2>
           <p className="mt-1 text-xs sm:text-sm text-[#C9D8E8]/80">
@@ -47,7 +47,7 @@ export const AdminSettingsPage: React.FC = () => {
           {settings && (
             <form onSubmit={handleSave} className="mt-5 space-y-4">
               <div>
-                <label className="block text-xs font-medium text-[#C9D8E8] mb-1">
+                <label className="block text-xs font-medium tracking-wide text-[#C9D8E8] mb-1">
                   Brand Display Name
                 </label>
                 <input
@@ -56,12 +56,12 @@ export const AdminSettingsPage: React.FC = () => {
                   onChange={(e) =>
                     setSettings((s) => (s ? { ...s, brandName: e.target.value } : s))
                   }
-                  className="w-full rounded-xl border border-[#A8DDF5]/25 bg-[#071426] px-3.5 py-2.5 text-sm text-[#F8FCFF] focus:border-[#E9D29A] focus:outline-none"
+                  className="w-full rounded-xl border border-[#E9D29A]/28 bg-[#040B16]/95 px-3.5 py-2.5 text-sm text-[#F8FCFF] focus:border-[#E9D29A] focus:ring-1 focus:ring-[#E9D29A]/35 focus:outline-none transition-all duration-200"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-[#C9D8E8] mb-1">
+                <label className="block text-xs font-medium tracking-wide text-[#C9D8E8] mb-1">
                   Campaign Headline
                 </label>
                 <input
@@ -70,12 +70,12 @@ export const AdminSettingsPage: React.FC = () => {
                   onChange={(e) =>
                     setSettings((s) => (s ? { ...s, campaignHeadline: e.target.value } : s))
                   }
-                  className="w-full rounded-xl border border-[#A8DDF5]/25 bg-[#071426] px-3.5 py-2.5 text-sm text-[#F8FCFF] focus:border-[#E9D29A] focus:outline-none"
+                  className="w-full rounded-xl border border-[#E9D29A]/28 bg-[#040B16]/95 px-3.5 py-2.5 text-sm text-[#F8FCFF] focus:border-[#E9D29A] focus:ring-1 focus:ring-[#E9D29A]/35 focus:outline-none transition-all duration-200"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-[#C9D8E8] mb-1">
+                <label className="block text-xs font-medium tracking-wide text-[#C9D8E8] mb-1">
                   Default Link Expiry (Days)
                 </label>
                 <input
@@ -88,7 +88,7 @@ export const AdminSettingsPage: React.FC = () => {
                       s ? { ...s, defaultExpiryDays: Number(e.target.value) || 30 } : s
                     )
                   }
-                  className="w-36 rounded-xl border border-[#A8DDF5]/25 bg-[#071426] px-3.5 py-2.5 text-sm font-mono-tabular text-[#F8FCFF] focus:border-[#E9D29A] focus:outline-none"
+                  className="w-36 rounded-xl border border-[#E9D29A]/28 bg-[#040B16]/95 px-3.5 py-2.5 text-sm font-mono-tabular text-[#F8FCFF] focus:border-[#E9D29A] focus:ring-1 focus:ring-[#E9D29A]/35 focus:outline-none transition-all duration-200"
                 />
               </div>
 
@@ -103,9 +103,9 @@ export const AdminSettingsPage: React.FC = () => {
                 <button
                   type="submit"
                   disabled={saving}
-                  className="inline-flex items-center gap-2 rounded-xl border border-[#FFF5D6]/50 bg-gradient-to-b from-[#F5E2B2] via-[#E9D29A] to-[#C9A45C] px-5 py-2.5 text-sm font-bold text-[#071426] hover:brightness-105 cursor-pointer disabled:opacity-60"
+                  className="inline-flex items-center gap-2 rounded-xl border border-[#FFF8E4]/70 bg-gradient-to-b from-[#FFF3D1] via-[#E9CF92] to-[#BD913F] px-5 py-2.5 text-sm font-bold text-[#040B16] shadow-[inset_0_1px_0_rgba(255,255,255,0.7),0_10px_24px_rgba(233,210,154,0.25)] hover:brightness-105 transition-all cursor-pointer disabled:opacity-60"
                 >
-                  <Save className="h-4 w-4" aria-hidden="true" />
+                  <Save className="h-4 w-4 text-[#6F1418]" aria-hidden="true" />
                   {saving ? 'Saving...' : 'Save Preferences'}
                 </button>
               </div>
@@ -114,11 +114,11 @@ export const AdminSettingsPage: React.FC = () => {
         </section>
 
         {/* Backend Mode Status */}
-        <section className="rounded-2xl border border-[#E9D29A]/25 bg-gradient-to-b from-[#0D213D]/95 to-[#08162A]/95 p-6">
+        <section className="rounded-2xl border border-[#E9D29A]/40 bg-gradient-to-b from-[#0D1F3A]/96 via-[#081427]/98 to-[#050D1A]/99 p-6 shadow-[inset_0_1px_0_rgba(255,248,225,0.12),0_18px_46px_rgba(2,6,14,0.62)]">
           <div className="flex items-start gap-3">
             <ShieldAlert className="h-5 w-5 text-[#E9D29A] shrink-0 mt-0.5" aria-hidden="true" />
             <div>
-              <h3 className="font-display text-base font-bold text-[#FBF0D0]">
+              <h3 className="font-display text-base font-bold tracking-wide text-[#FFF4D6]">
                 {giftDataService.isDemoMode ? 'Demo Mode Data Service' : 'Firebase Cloud Firestore'}
               </h3>
               <p className="mt-1 text-xs sm:text-sm text-[#C9D8E8]/85 leading-relaxed">

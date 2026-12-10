@@ -113,6 +113,7 @@ export type ClaimResult =
         description: string;
         imageKey: Reward['imageKey'];
         claimedAt: string;
+        customerName?: string;
       };
       message: string;
     };

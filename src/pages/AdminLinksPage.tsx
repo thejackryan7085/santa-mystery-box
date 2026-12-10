@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   AlertTriangle,
@@ -19,11 +19,6 @@ import { formatAdminTimestamp } from '../utils/dateTime';
 
 type FilterStatus = 'all' | 'unclaimed' | 'claimed' | 'expired';
 
-function defaultExpiryDateValue(): string {
-  const d = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000);
-  return d.toISOString().slice(0, 10);
-}
-
 function buildGiftUrl(rawToken: string): string {
   const base = import.meta.env.BASE_URL.endsWith('/')
     ? import.meta.env.BASE_URL
@@ -39,14 +34,13 @@ export const AdminLinksPage: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [authError, setAuthError] = useState<string | null>(null);
 
-  const [batchSize, setBatchSize] = useState<1 | 10 | 50 | 100>(1);
   const [selectedRewardId, setSelectedRewardId] = useState<string>('');
   const [selectedCampaignId, setSelectedCampaignId] = useState<string>('');
   const [customCampaignName, setCustomCampaignName] = useState('');
-  const [customerName, setCustomerName] = useState('');
-  const [expiryDate, setExpiryDate] = useState(defaultExpiryDateValue);
   const [generating, setGenerating] = useState(false);
   const [lastBatchMessage, setLastBatchMessage] = useState<string | null>(null);
+  const [linkCopiedNotice, setLinkCopiedNotice] = useState(false);
+  const copyNoticeTimerRef = useRef<number | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
 
   const [searchQuery, setSearchQuery] = useState('');
@@ -124,7 +118,7 @@ export const AdminLinksPage: React.FC = () => {
 
   const selectedRewardRemaining = selectedReward ? getRewardRemaining(selectedReward) : null;
   const exceedsRemaining =
-    selectedRewardRemaining !== null && batchSize > selectedRewardRemaining;
+    selectedRewardRemaining !== null && selectedRewardRemaining < 1;
 
   const filteredLinks = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -145,34 +139,47 @@ export const AdminLinksPage: React.FC = () => {
     e.preventDefault();
     setFormError(null);
     setLastBatchMessage(null);
+    setLinkCopiedNotice(false);
 
     if (!selectedRewardId || !selectedReward) {
       setFormError('Please select a Christmas reward before generating gift links.');
       return;
     }
 
-    if (selectedRewardRemaining !== null && batchSize > selectedRewardRemaining) {
+    if (selectedRewardRemaining !== null && selectedRewardRemaining < 1) {
       setFormError(
-        `Cannot generate ${batchSize} links for "${selectedReward.title}". Only ${selectedRewardRemaining} remaining out of ${selectedReward.maxQuantity}.`
+        `Cannot generate a link for "${selectedReward.title}". No remaining quota out of ${selectedReward.maxQuantity}.`
       );
       return;
     }
 
     setGenerating(true);
     try {
-      const expiresAt = expiryDate ? new Date(`${expiryDate}T23:59:59`).toISOString() : '';
       const created = await giftDataService.generateGiftLinksBatch({
-        count: batchSize,
+        count: 1,
         rewardId: selectedRewardId,
         campaignId: selectedCampaignId,
         customCampaignName: customCampaignName.trim() || undefined,
-        customerName: customerName.trim() || undefined,
-        expiresAt,
+        expiresAt: null,
       });
-      setCustomerName('');
       setCustomCampaignName('');
+      if (created[0]?.demoToken) {
+        const fullUrl = buildGiftUrl(created[0].demoToken);
+        try {
+          await navigator.clipboard.writeText(fullUrl);
+          setLinkCopiedNotice(true);
+          if (copyNoticeTimerRef.current) {
+            window.clearTimeout(copyNoticeTimerRef.current);
+          }
+          copyNoticeTimerRef.current = window.setTimeout(() => {
+            setLinkCopiedNotice(false);
+          }, 3000);
+        } catch {
+          // Clipboard fallback
+        }
+      }
       setLastBatchMessage(
-        `Generated ${created.length} unique ${created.length === 1 ? 'link' : 'links'} for "${selectedReward.title}". Copy or download CSV now while raw tokens are in memory.`
+        `Generated ${created.length} unique link for "${selectedReward.title}".`
       );
       await loadData();
     } catch (err) {
@@ -246,10 +253,10 @@ export const AdminLinksPage: React.FC = () => {
 
   return (
     <AdminLayout title="Gift Links" authError={authError}>
-      <section className="rounded-2xl border border-[#E9D29A]/45 bg-gradient-to-b from-[#0E1E38]/95 to-[#081326]/98 p-5 sm:p-6 shadow-[0_14px_40px_rgba(0,0,0,0.48)]">
+      <section className="rounded-2xl border border-[#E9D29A]/45 bg-gradient-to-b from-[#0D1F3A]/96 via-[#081427]/98 to-[#050D1A]/99 p-5 sm:p-6 shadow-[inset_0_1px_0_rgba(255,248,225,0.12),0_18px_46px_rgba(2,6,14,0.62)]">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 className="font-display text-base sm:text-lg font-bold text-[#FBF0D0] flex items-center gap-2">
+            <h2 className="font-display text-base sm:text-lg font-bold tracking-[0.06em] bg-gradient-to-b from-[#FFF8E3] via-[#ECD396] to-[#C8A152] bg-clip-text text-transparent flex items-center gap-2">
               <Gift className="h-4 w-4 text-[#E9D29A]" aria-hidden="true" />
               Unique Gift Link Generator
             </h2>
@@ -263,7 +270,7 @@ export const AdminLinksPage: React.FC = () => {
           {/* Reward Picker (Required) */}
           <div className="sm:col-span-2">
             <div className="flex items-center justify-between gap-2 mb-1.5">
-              <label htmlFor="reward-select" className="block text-xs font-medium text-[#E9D29A]">
+              <label htmlFor="reward-select" className="block text-xs font-medium tracking-wide text-[#E9D29A]">
                 Assigned Reward (Required)
               </label>
               {selectedReward && (
@@ -282,7 +289,7 @@ export const AdminLinksPage: React.FC = () => {
                 setSelectedRewardId(e.target.value);
                 setFormError(null);
               }}
-              className="w-full rounded-xl border border-[#E9D29A]/35 bg-[#071426] px-3.5 py-2.5 text-sm text-[#F8FCFF] focus:border-[#E9D29A] focus:outline-none"
+              className="w-full rounded-xl border border-[#E9D29A]/35 bg-[#040B16]/95 px-3.5 py-2.5 text-sm text-[#F8FCFF] focus:border-[#E9D29A] focus:ring-1 focus:ring-[#E9D29A]/35 focus:outline-none transition-all duration-200"
             >
               <option value="">Select an Active Christmas Reward...</option>
               {rewards
@@ -307,58 +314,14 @@ export const AdminLinksPage: React.FC = () => {
           </div>
 
           <div>
-            <span className="block text-xs font-medium text-[#C9D8E8] mb-1.5">
-              Batch Count
-            </span>
-            <div className="grid grid-cols-4 gap-1 rounded-xl border border-[#E9D29A]/25 bg-[#071426] p-1">
-              {([1, 10, 50, 100] as const).map((count) => {
-                const disabledByQuota =
-                  selectedRewardRemaining !== null && count > selectedRewardRemaining;
-                return (
-                  <button
-                    key={count}
-                    type="button"
-                    disabled={disabledByQuota}
-                    onClick={() => {
-                      setBatchSize(count);
-                      setFormError(null);
-                    }}
-                    className={`rounded-lg py-2 text-xs font-semibold font-mono-tabular transition-colors cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed ${
-                      batchSize === count
-                        ? 'bg-gradient-to-b from-[#F5E2B2] to-[#C9A45C] text-[#071426]'
-                        : 'text-[#C9D8E8] hover:text-[#F8FCFF]'
-                    }`}
-                  >
-                    {count}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          <div>
-            <label htmlFor="expiry-date" className="block text-xs font-medium text-[#C9D8E8] mb-1.5">
-              Expiry Date
-            </label>
-            <input
-              id="expiry-date"
-              type="date"
-              required
-              value={expiryDate}
-              onChange={(e) => setExpiryDate(e.target.value)}
-              className="w-full rounded-xl border border-[#A8DDF5]/25 bg-[#071426] px-3.5 py-2.5 text-sm font-mono-tabular text-[#F8FCFF] focus:border-[#E9D29A] focus:outline-none"
-            />
-          </div>
-
-          <div>
-            <label htmlFor="campaign-select" className="block text-xs font-medium text-[#C9D8E8] mb-1.5">
+            <label htmlFor="campaign-select" className="block text-xs font-medium tracking-wide text-[#C9D8E8] mb-1.5">
               Campaign
             </label>
             <select
               id="campaign-select"
               value={selectedCampaignId}
               onChange={(e) => setSelectedCampaignId(e.target.value)}
-              className="w-full rounded-xl border border-[#A8DDF5]/25 bg-[#071426] px-3.5 py-2.5 text-sm text-[#F8FCFF] focus:border-[#E9D29A] focus:outline-none"
+              className="w-full rounded-xl border border-[#E9D29A]/28 bg-[#040B16]/95 px-3.5 py-2.5 text-sm text-[#F8FCFF] focus:border-[#E9D29A] focus:ring-1 focus:ring-[#E9D29A]/35 focus:outline-none transition-all duration-200"
             >
               <option value="">No Campaign (Direct Link)</option>
               {campaigns.map((c) => (
@@ -370,7 +333,7 @@ export const AdminLinksPage: React.FC = () => {
           </div>
 
           <div>
-            <label htmlFor="custom-campaign" className="block text-xs font-medium text-[#C9D8E8] mb-1.5">
+            <label htmlFor="custom-campaign" className="block text-xs font-medium tracking-wide text-[#C9D8E8] mb-1.5">
               Or New Campaign Name (Optional)
             </label>
             <input
@@ -379,32 +342,30 @@ export const AdminLinksPage: React.FC = () => {
               value={customCampaignName}
               onChange={(e) => setCustomCampaignName(e.target.value)}
               placeholder="e.g. Winter VIP Drop"
-              className="w-full rounded-xl border border-[#A8DDF5]/25 bg-[#071426] px-3.5 py-2.5 text-sm text-[#F8FCFF] placeholder:text-[#C9D8E8]/40 focus:border-[#E9D29A] focus:outline-none"
+              className="w-full rounded-xl border border-[#E9D29A]/28 bg-[#040B16]/95 px-3.5 py-2.5 text-sm text-[#F8FCFF] placeholder:text-[#C9D8E8]/40 focus:border-[#E9D29A] focus:ring-1 focus:ring-[#E9D29A]/35 focus:outline-none transition-all duration-200"
             />
           </div>
 
-          <div className="sm:col-span-2 lg:col-span-1">
-            <label htmlFor="customer-name" className="block text-xs font-medium text-[#C9D8E8] mb-1.5">
-              Customer Name (Optional)
-            </label>
-            <input
-              id="customer-name"
-              type="text"
-              value={customerName}
-              onChange={(e) => setCustomerName(e.target.value)}
-              placeholder="e.g. Clara Oswald"
-              className="w-full rounded-xl border border-[#A8DDF5]/25 bg-[#071426] px-3.5 py-2.5 text-sm text-[#F8FCFF] placeholder:text-[#C9D8E8]/40 focus:border-[#E9D29A] focus:outline-none"
-            />
-          </div>
+          <div className="sm:col-span-2 flex flex-wrap items-center gap-3">
+            <button
+              type="submit"
+              disabled={generating || !selectedRewardId || exceedsRemaining}
+              className="inline-flex items-center justify-center gap-2 rounded-xl border border-[#FFF8E4]/70 bg-gradient-to-b from-[#FFF3D1] via-[#E9CF92] to-[#BD913F] px-6 py-2.5 text-sm font-bold tracking-[0.06em] text-[#040B16] shadow-[inset_0_1px_0_rgba(255,255,255,0.7),0_10px_24px_rgba(233,210,154,0.26)] hover:brightness-105 transition-all duration-300 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap"
+            >
+              <Plus className="h-4 w-4 text-[#6F1418]" aria-hidden="true" />
+              {generating ? 'Generating...' : 'Generate Link'}
+            </button>
 
-          <button
-            type="submit"
-            disabled={generating || !selectedRewardId || exceedsRemaining}
-            className="inline-flex items-center justify-center gap-2 rounded-xl border border-[#FFF5D6]/50 bg-gradient-to-b from-[#F5E2B2] via-[#E9D29A] to-[#C9A45C] px-5 py-2.5 text-sm font-bold text-[#071426] shadow-[0_8px_22px_rgba(233,210,154,0.25)] hover:scale-[1.01] transition-transform cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap"
-          >
-            <Plus className="h-4 w-4" aria-hidden="true" />
-            {generating ? 'Generating...' : `Generate ${batchSize} ${batchSize === 1 ? 'Link' : 'Links'}`}
-          </button>
+            {linkCopiedNotice && (
+              <span
+                role="status"
+                className="inline-flex items-center gap-1.5 text-xs font-medium text-emerald-300"
+              >
+                <Check className="h-3.5 w-3.5 text-emerald-400" aria-hidden="true" />
+                Link copied
+              </span>
+            )}
+          </div>
         </form>
 
         {(exceedsRemaining || formError) && (
@@ -412,7 +373,7 @@ export const AdminLinksPage: React.FC = () => {
             <AlertTriangle className="h-4 w-4 shrink-0 text-[#E9D29A]" aria-hidden="true" />
             <span>
               {formError ||
-                `Only ${selectedRewardRemaining} gift ${selectedRewardRemaining === 1 ? 'link' : 'links'} remaining for "${selectedReward?.title}". Lower batch count or increase reward Max Quantity.`}
+                `No gift links remaining for "${selectedReward?.title}". Increase reward Max Quantity to generate another link.`}
             </span>
           </div>
         )}
@@ -422,7 +383,7 @@ export const AdminLinksPage: React.FC = () => {
         )}
       </section>
 
-      <section className="mt-6 w-full max-w-full rounded-2xl border border-[#E9D29A]/20 bg-[#0B1D36]/95 shadow-[0_10px_30px_rgba(0,0,0,0.3)] overflow-hidden">
+      <section className="mt-6 w-full max-w-full rounded-2xl border border-[#E9D29A]/35 bg-gradient-to-b from-[#0D1F3A]/96 via-[#081427]/98 to-[#050D1A]/99 shadow-[inset_0_1px_0_rgba(255,248,225,0.1),0_18px_46px_rgba(2,6,14,0.62)] overflow-hidden">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E9D29A]/15 px-4 py-4 sm:px-6">
           <div className="flex flex-wrap items-center gap-3 flex-1 min-w-0">
             <div className="relative w-full sm:flex-1 sm:max-w-xs min-w-0">
@@ -435,11 +396,11 @@ export const AdminLinksPage: React.FC = () => {
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search customer, token, reward..."
-                className="w-full rounded-xl border border-[#A8DDF5]/20 bg-[#071426] pl-9 pr-3 py-2 text-xs sm:text-sm text-[#F8FCFF] placeholder:text-[#C9D8E8]/45 focus:border-[#E9D29A] focus:outline-none"
+                className="w-full rounded-xl border border-[#E9D29A]/25 bg-[#040B16]/95 pl-9 pr-3 py-2 text-xs sm:text-sm text-[#F8FCFF] placeholder:text-[#C9D8E8]/45 focus:border-[#E9D29A] focus:outline-none"
               />
             </div>
 
-            <div className="flex flex-wrap items-center gap-1 rounded-xl border border-[#E9D29A]/20 bg-[#071426] p-1 max-w-full">
+            <div className="flex flex-wrap items-center gap-1 rounded-xl border border-[#E9D29A]/25 bg-[#040B16] p-1 max-w-full">
               {(['all', 'unclaimed', 'claimed', 'expired'] as const).map((status) => (
                 <button
                   key={status}
@@ -447,7 +408,7 @@ export const AdminLinksPage: React.FC = () => {
                   onClick={() => setStatusFilter(status)}
                   className={`rounded-lg px-2.5 py-1.5 text-xs font-medium capitalize transition-colors cursor-pointer whitespace-nowrap ${
                     statusFilter === status
-                      ? 'bg-[#7F1D1D]/70 text-[#FBF0D0] border border-[#E9D29A]/30'
+                      ? 'bg-[#6D1318]/80 text-[#FFF4D6] border border-[#E9D29A]/35'
                       : 'text-[#C9D8E8]/75 hover:text-[#F8FCFF] border border-transparent'
                   }`}
                 >
@@ -461,7 +422,7 @@ export const AdminLinksPage: React.FC = () => {
             type="button"
             onClick={handleDownloadCsv}
             disabled={filteredLinks.length === 0}
-            className="inline-flex items-center gap-2 rounded-xl border border-[#E9D29A]/35 bg-[#102B4C] px-4 py-2 text-xs font-semibold text-[#FBF0D0] hover:border-[#E9D29A] disabled:opacity-50 cursor-pointer whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-2 rounded-xl border border-[#E9D29A]/38 bg-[#0D213D] px-4 py-2 text-xs font-semibold text-[#FFF4D6] hover:border-[#E9D29A] transition-colors disabled:opacity-50 cursor-pointer whitespace-nowrap shrink-0"
           >
             <Download className="h-3.5 w-3.5" aria-hidden="true" />
             Download CSV ({filteredLinks.length})
@@ -471,7 +432,7 @@ export const AdminLinksPage: React.FC = () => {
         <div className="w-full overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
-              <tr className="border-b border-[#E9D29A]/15 text-xs font-medium text-[#E9D29A]/85">
+              <tr className="border-b border-[#E9D29A]/15 text-xs font-medium text-[#E9D29A]/90">
                 <th className="px-4 py-3.5 sm:pl-6 whitespace-nowrap">Customer</th>
                 <th className="px-4 py-3.5 whitespace-nowrap">Gift Link</th>
                 <th className="px-4 py-3.5 whitespace-nowrap">Status</th>
@@ -481,7 +442,7 @@ export const AdminLinksPage: React.FC = () => {
                 <th className="px-4 py-3.5 sm:pr-6 text-right whitespace-nowrap">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#A8DDF5]/10 text-sm">
+            <tbody className="divide-y divide-[#E9D29A]/10 text-sm">
               {loading && (
                 <tr>
                   <td colSpan={7} className="px-5 py-10 text-center text-xs text-[#C9D8E8]">

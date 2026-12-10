@@ -3,19 +3,25 @@
 
 @layer base {
   :root {
+    --bg-obsidian: #040B16;
     --bg-midnight: #071426;
-    --bg-royal: #102B4C;
+    --bg-royal: #0F2948;
     --accent-ice: #A8DDF5;
+    --accent-champagne: #FFF4D4;
     --accent-gold: #E9D29A;
+    --accent-gold-deep: #B88D3D;
     --text-snow: #F8FCFF;
     --text-silver: #C9D8E8;
   }
 
   html,
   body {
-    background-color: #071426;
+    background-color: #040B16;
     color: #F8FCFF;
     font-family: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
     overflow-x: hidden;
     max-width: 100vw;
   }
@@ -24,6 +30,7 @@
   h2,
   .font-display {
     font-family: "Cinzel", Georgia, serif;
+    font-feature-settings: "kern" 1, "liga" 1;
   }
 
   .font-mono-tabular {
@@ -36,33 +43,33 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Custom luxury scrollbars for dark navy UI */
+/* Custom luxury scrollbars for deep obsidian midnight UI */
 ::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
+  width: 7px;
+  height: 7px;
 }
 
 ::-webkit-scrollbar-track {
-  background: #071426;
+  background: #040B16;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(168, 221, 245, 0.22);
+  background: rgba(233, 210, 154, 0.22);
   border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(233, 210, 154, 0.4);
+  background: rgba(233, 210, 154, 0.45);
 }
 
 @keyframes auroraShift {
   0%, 100% {
-    transform: translate3d(-4%, 0, 0) scale(1);
-    opacity: 0.55;
+    transform: translate3d(-3%, 0, 0) scale(1);
+    opacity: 0.48;
   }
   50% {
-    transform: translate3d(4%, -2%, 0) scale(1.06);
-    opacity: 0.85;
+    transform: translate3d(3%, -1.5%, 0) scale(1.04);
+    opacity: 0.74;
   }
 }
 
@@ -71,16 +78,16 @@
     transform: translateY(0px);
   }
   50% {
-    transform: translateY(-6px);
+    transform: translateY(-5px);
   }
 }
 
 .animate-aurora {
-  animation: auroraShift 14s ease-in-out infinite;
+  animation: auroraShift 20s cubic-bezier(0.45, 0, 0.55, 1) infinite;
 }
 
 .animate-float-slow {
-  animation: gentleFloat 4.5s ease-in-out infinite;
+  animation: gentleFloat 5.5s cubic-bezier(0.37, 0, 0.63, 1) infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {

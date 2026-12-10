@@ -119,7 +119,7 @@ export const AdminRewardsPage: React.FC = () => {
     <AdminLayout title="Rewards" authError={authError}>
       <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
         <div>
-          <h2 className="font-display text-lg sm:text-xl font-bold text-[#FBF0D0] flex items-center gap-2">
+          <h2 className="font-display text-lg sm:text-xl font-bold tracking-[0.06em] bg-gradient-to-b from-[#FFF8E3] via-[#ECD396] to-[#C8A152] bg-clip-text text-transparent flex items-center gap-2">
             <Sparkles className="h-4 w-4 text-[#E9D29A]" aria-hidden="true" />
             Holiday Reward Catalog
           </h2>
@@ -131,9 +131,9 @@ export const AdminRewardsPage: React.FC = () => {
         <button
           type="button"
           onClick={openCreateModal}
-          className="inline-flex items-center gap-2 rounded-xl border border-[#FFF5D6]/50 bg-gradient-to-b from-[#F5E2B2] via-[#E9D29A] to-[#C9A45C] px-4 py-2.5 text-sm font-bold text-[#071426] shadow-[0_8px_20px_rgba(233,210,154,0.22)] hover:scale-[1.01] transition-transform cursor-pointer whitespace-nowrap"
+          className="inline-flex items-center gap-2 rounded-xl border border-[#FFF8E4]/70 bg-gradient-to-b from-[#FFF3D1] via-[#E9CF92] to-[#BD913F] px-4 py-2.5 text-sm font-bold text-[#040B16] shadow-[inset_0_1px_0_rgba(255,255,255,0.7),0_10px_24px_rgba(233,210,154,0.25)] hover:brightness-105 transition-all cursor-pointer whitespace-nowrap"
         >
-          <Plus className="h-4 w-4" aria-hidden="true" />
+          <Plus className="h-4 w-4 text-[#6F1418]" aria-hidden="true" />
           Add Reward
         </button>
       </div>
@@ -143,20 +143,20 @@ export const AdminRewardsPage: React.FC = () => {
           {Array.from({ length: 4 }).map((_, i) => (
             <div
               key={i}
-              className="h-36 rounded-2xl border border-[#E9D29A]/25 bg-[#0E1E38] animate-pulse"
+              className="h-36 rounded-2xl border border-[#E9D29A]/25 bg-[#0D1F3A] animate-pulse"
             />
           ))}
         </div>
       ) : rewards.length === 0 ? (
-        <div className="rounded-2xl border border-[#E9D29A]/40 bg-gradient-to-b from-[#0E1E38]/95 to-[#081326]/98 p-12 text-center shadow-[0_12px_32px_rgba(0,0,0,0.45)]">
-          <p className="text-base font-semibold text-[#FBF0D0]">No rewards configured yet</p>
+        <div className="rounded-2xl border border-[#E9D29A]/40 bg-gradient-to-b from-[#0D1F3A]/96 to-[#050D1A]/99 p-12 text-center shadow-[inset_0_1px_0_rgba(255,248,225,0.12),0_18px_46px_rgba(2,6,14,0.62)]">
+          <p className="text-base font-semibold text-[#FFF4D6]">No rewards configured yet</p>
           <p className="mt-1 text-sm text-[#C9D8E8]/75">
             Add at least one Christmas reward so you can pre-assign it when generating gift links.
           </p>
           <button
             type="button"
             onClick={openCreateModal}
-            className="mt-5 inline-flex items-center gap-2 rounded-xl bg-gradient-to-b from-[#F5E2B2] via-[#E9D29A] to-[#C9A45C] px-5 py-2.5 text-sm font-bold text-[#071426] cursor-pointer"
+            className="mt-5 inline-flex items-center gap-2 rounded-xl border border-[#FFF8E4]/70 bg-gradient-to-b from-[#FFF3D1] via-[#E9CF92] to-[#BD913F] px-5 py-2.5 text-sm font-bold text-[#040B16] shadow-[inset_0_1px_0_rgba(255,255,255,0.7)] cursor-pointer"
           >
             <Plus className="h-4 w-4" />
             Create First Reward
@@ -173,27 +173,27 @@ export const AdminRewardsPage: React.FC = () => {
             return (
               <div
                 key={reward.id}
-                className={`flex flex-col justify-between rounded-2xl border bg-gradient-to-b from-[#0D213E]/95 to-[#08162A]/95 p-5 shadow-[0_10px_28px_rgba(0,0,0,0.3)] transition-colors ${
+                className={`flex flex-col justify-between rounded-2xl border bg-gradient-to-b from-[#0D1F3A]/96 via-[#081427]/98 to-[#050D1A]/99 p-5 shadow-[inset_0_1px_0_rgba(255,248,225,0.1),0_14px_38px_rgba(2,6,14,0.55)] transition-colors duration-200 ${
                   reward.enabled
-                    ? 'border-[#E9D29A]/25 hover:border-[#E9D29A]/45'
-                    : 'border-[#A8DDF5]/10 opacity-65'
+                    ? 'border-[#E9D29A]/35 hover:border-[#E9D29A]/55'
+                    : 'border-[#A8DDF5]/12 opacity-65'
                 }`}
               >
                 <div className="flex items-start gap-4">
                   <RewardArtBadge imageKey={reward.imageKey} size="sm" />
                   <div className="flex-1 min-w-0">
                     <div className="flex items-start justify-between gap-2">
-                      <h3 className="font-display text-base font-bold text-[#F8FCFF] truncate">
+                      <h3 className="font-display text-base font-bold tracking-wide text-[#F8FCFF] truncate">
                         {reward.title}
                       </h3>
                       <button
                         type="button"
                         onClick={() => void handleToggle(reward)}
                         aria-pressed={reward.enabled}
-                        className={`rounded-lg border px-2.5 py-1 text-xs font-medium cursor-pointer whitespace-nowrap shrink-0 ${
+                        className={`rounded-lg border px-2.5 py-1 text-xs font-medium cursor-pointer whitespace-nowrap shrink-0 transition-colors ${
                           reward.enabled
-                            ? 'border-emerald-400/40 bg-[#14532D]/55 text-emerald-200'
-                            : 'border-[#7F1D1D]/50 bg-[#7F1D1D]/25 text-rose-200'
+                            ? 'border-emerald-400/40 bg-[#0E3F24]/65 text-emerald-200'
+                            : 'border-[#7F1D1D]/50 bg-[#6D1318]/35 text-rose-200'
                         }`}
                       >
                         {reward.enabled ? 'Enabled' : 'Disabled'}
@@ -205,7 +205,7 @@ export const AdminRewardsPage: React.FC = () => {
                   </div>
                 </div>
 
-                <div className="mt-5 pt-4 border-t border-[#E9D29A]/12 flex flex-wrap items-center justify-between gap-4">
+                <div className="mt-5 pt-4 border-t border-[#E9D29A]/14 flex flex-wrap items-center justify-between gap-4">
                   <div className="flex flex-wrap items-center gap-4 text-xs text-[#C9D8E8]">
                     <div>
                       <span className="text-[#C9D8E8]/70">Inventory: </span>
@@ -225,7 +225,7 @@ export const AdminRewardsPage: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => openEditModal(reward)}
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-[#E9D29A]/30 bg-[#102B4C] px-3 py-1.5 text-xs font-medium text-[#F8FCFF] hover:border-[#E9D29A]/60 hover:text-[#E9D29A] cursor-pointer"
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-[#E9D29A]/35 bg-[#0D213D] px-3 py-1.5 text-xs font-medium text-[#FFF4D6] hover:border-[#E9D29A]/65 transition-colors cursor-pointer"
                     >
                       <Edit2 className="h-3.5 w-3.5" aria-hidden="true" />
                       Edit
@@ -234,7 +234,7 @@ export const AdminRewardsPage: React.FC = () => {
                       type="button"
                       onClick={() => void handleDelete(reward.id)}
                       aria-label={`Delete ${reward.title}`}
-                      className="inline-flex items-center justify-center rounded-lg border border-[#991B1B]/50 bg-[#7F1D1D]/25 p-1.5 text-rose-200 hover:bg-[#991B1B]/45 cursor-pointer"
+                      className="inline-flex items-center justify-center rounded-lg border border-[#991B1B]/55 bg-[#6D1318]/35 p-1.5 text-rose-200 hover:bg-[#991B1B]/55 transition-colors cursor-pointer"
                     >
                       <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                     </button>
@@ -247,8 +247,8 @@ export const AdminRewardsPage: React.FC = () => {
       )}
 
       {modalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
-          <div className="w-full max-w-lg rounded-2xl border border-[#E9D29A]/35 bg-[#0B1D36] p-6 shadow-2xl">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm">
+          <div className="w-full max-w-lg rounded-2xl border border-[#E9D29A]/40 bg-gradient-to-b from-[#0D1F3A] to-[#040B16] p-6 shadow-[0_24px_80px_rgba(0,0,0,0.85)]">
             <div className="flex items-center justify-between border-b border-[#E9D29A]/15 pb-4">
               <h3 className="font-display text-lg font-bold text-[#FBF0D0]">
                 {form.id ? 'Edit Reward' : 'Add Christmas Reward'}
