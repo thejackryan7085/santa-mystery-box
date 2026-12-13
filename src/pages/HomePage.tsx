@@ -55,7 +55,7 @@ export const HomePage: React.FC = () => {
         />
 
         {/* Left Snow-Dusted Christmas Tree & Victorian Streetlamp */}
-        <div className="hidden lg:block absolute left-0 bottom-0 h-[85vh] w-[22vw] opacity-75">
+        <div className="hidden lg:block absolute left-0 bottom-0 h-[85vh] w-[22vw] max-w-[360px] opacity-75 overflow-hidden">
           <ReferenceArtworkSlice
             region="hero_village_tree"
             alt=""
@@ -65,29 +65,18 @@ export const HomePage: React.FC = () => {
           <div className="absolute inset-0 bg-gradient-to-t from-[#071426] via-transparent to-[#071426]/70" />
         </div>
 
-        {/* Right Cozy Snowy Village Cottages */}
-        <div className="hidden md:block absolute right-0 top-0 h-[70vh] w-[36vw] opacity-75">
-          <ReferenceArtworkSlice
-            region="hero_right_village"
-            alt=""
-            className="h-full w-full object-cover object-right-top"
-          />
-          <div className="absolute inset-0 bg-gradient-to-l from-transparent via-[#071426]/55 to-[#071426]" />
-          <div className="absolute inset-0 bg-gradient-to-t from-[#071426] via-transparent to-[#071426]/45" />
-        </div>
-
         {/* Center-Right Photorealistic Santa Holding Glowing Crimson Mystery Gift Box */}
-        <div className="absolute inset-y-0 right-0 lg:right-[8%] w-full lg:w-[60vw] flex items-center justify-center opacity-95">
-          <div className="relative h-full w-full max-w-[920px]">
+        <div className="absolute inset-y-0 right-0 w-full lg:w-[64vw] flex items-center justify-end opacity-95 overflow-hidden">
+          <div className="relative h-full w-full">
             <ReferenceArtworkSlice
               region="hero_santa_box"
               alt="Joyful Santa holding a glowing red Christmas mystery gift box with silver ribbon and golden question mark tag"
-              className="h-full w-full object-cover object-center"
+              className="h-full w-full object-cover object-[52%_22%]"
             />
             {/* Seamless radial & directional blending scrims into midnight navy */}
-            <div className="absolute inset-0 bg-gradient-to-r from-[#071426] via-[#071426]/25 to-[#071426]/85" />
+            <div className="absolute inset-0 bg-gradient-to-r from-[#071426] via-transparent to-[#071426]/90" />
             <div className="absolute inset-0 bg-gradient-to-t from-[#071426] via-transparent to-[#071426]/65" />
-            <div className="absolute inset-0 bg-[radial-gradient(circle_at_55%_55%,transparent_36%,#071426_92%)]" />
+            <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_56%_48%,transparent_34%,#071426_90%)]" />
           </div>
         </div>
 
