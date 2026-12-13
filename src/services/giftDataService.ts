@@ -5,6 +5,7 @@ import {
   doc,
   getCountFromServer,
   getDoc,
+  getDocFromServer,
   getDocs,
   increment,
   limit,
@@ -17,6 +18,9 @@ import {
   updateDoc,
   where,
   writeBatch,
+  type DocumentData,
+  type DocumentReference,
+  type DocumentSnapshot,
 } from 'firebase/firestore';
 import {
   onAuthStateChanged,
@@ -46,7 +50,7 @@ const ADMIN_SESSION_KEY = 'victoria_smith_admin_session_v1';
 const DEFAULT_ADMIN_SETTINGS: AdminSettings = {
   brandName: 'VICTORIA SMITH',
   campaignHeadline: "Santa's Mystery Gift Box",
-  defaultExpiryDays: 30,
+  defaultExpiryDays: 0,
 };
 
 // Ephemeral in-memory map of raw tokens generated during the current admin browser session
@@ -211,6 +215,16 @@ export interface GiftDataService {
   resetDemoStore(): Promise<void>;
 }
 
+async function getDocPreferServer(
+  ref: DocumentReference<DocumentData>
+): Promise<DocumentSnapshot<DocumentData>> {
+  try {
+    return await getDocFromServer(ref);
+  } catch {
+    return await getDoc(ref);
+  }
+}
+
 // ============================================================================
 // FIREBASE FIRESTORE & AUTH IMPLEMENTATION
 // ============================================================================
@@ -223,7 +237,7 @@ const firebaseDataService: GiftDataService = {
     }
     const tokenHash = await hashTokenSha256(token);
     const linkRef = doc(db, 'giftLinks', tokenHash);
-    const linkSnap = await getDoc(linkRef);
+    const linkSnap = await getDocPreferServer(linkRef);
 
     if (!linkSnap.exists()) {
       return { status: 'invalid' };
@@ -255,7 +269,7 @@ const firebaseDataService: GiftDataService = {
       let rewardDescription = 'Your exclusive Victoria Smith Christmas surprise.';
       if (data.rewardId) {
         try {
-          const rSnap = await getDoc(doc(db, 'rewards', data.rewardId));
+          const rSnap = await getDocPreferServer(doc(db, 'rewards', data.rewardId));
           if (rSnap.exists() && rSnap.data().description) {
             rewardDescription = rSnap.data().description;
           }
@@ -290,7 +304,7 @@ const firebaseDataService: GiftDataService = {
 
     let campaign: Campaign | null = null;
     if (data.campaignId) {
-      const campSnap = await getDoc(doc(db, 'campaigns', data.campaignId));
+      const campSnap = await getDocPreferServer(doc(db, 'campaigns', data.campaignId));
       if (!campSnap.exists()) {
         return { status: 'invalid' };
       }

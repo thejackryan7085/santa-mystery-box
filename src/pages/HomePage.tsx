@@ -14,7 +14,7 @@ import { audioEngine } from '../utils/audioEngine';
 const DEFAULT_SETTINGS: AdminSettings = {
   brandName: 'VICTORIA SMITH',
   campaignHeadline: "Santa's Mystery Gift Box",
-  defaultExpiryDays: 30,
+  defaultExpiryDays: 0,
 };
 
 export const HomePage: React.FC = () => {

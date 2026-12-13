@@ -33,7 +33,7 @@ import { formatCustomerLocalDateTime } from '../utils/dateTime';
 const DEFAULT_SETTINGS: AdminSettings = {
   brandName: 'VICTORIA SMITH',
   campaignHeadline: "Santa's Mystery Gift Box",
-  defaultExpiryDays: 30,
+  defaultExpiryDays: 0,
 };
 
 function sanitizeCustomerName(raw: string): string {
@@ -66,6 +66,9 @@ export const GiftClaimPage: React.FC = () => {
   // Synchronous guards prevent duplicate taps within a single click/open sequence
   const claimLockRef = useRef(false);
   const claimSucceededRef = useRef(false);
+  const isOpeningRef = useRef(false);
+  const validationSeqRef = useRef(0);
+  const inFlightValidationRef = useRef<Promise<void> | null>(null);
   const activeTokenRef = useRef(normalizedToken);
   activeTokenRef.current = normalizedToken;
 
@@ -108,6 +111,8 @@ export const GiftClaimPage: React.FC = () => {
 
     claimLockRef.current = false;
     claimSucceededRef.current = false;
+    isOpeningRef.current = false;
+    inFlightValidationRef.current = null;
     setLoading(true);
     setPhase('idle');
     setIsOpening(false);
@@ -116,25 +121,118 @@ export const GiftClaimPage: React.FC = () => {
     setAcknowledged(false);
     setCustomerNameInput('');
 
-    const runInitialValidation = async () => {
-      try {
-        const result = await giftDataService.validateGiftLink(normalizedToken);
-        if (cancelled || claimSucceededRef.current || claimLockRef.current) return;
-        setValidation(result);
-      } catch {
-        if (cancelled || claimSucceededRef.current || claimLockRef.current) return;
-        setValidation({ status: 'invalid' });
-      } finally {
-        if (!cancelled) {
-          setLoading(false);
+    const runServerValidation = (options?: {
+      forceNew?: boolean;
+      showLoader?: boolean;
+    }): Promise<void> => {
+      const forceNew = Boolean(options?.forceNew);
+      const showLoader = Boolean(options?.showLoader);
+
+      if (!forceNew) {
+        if (claimSucceededRef.current || claimLockRef.current || isOpeningRef.current) {
+          return Promise.resolve();
         }
+        if (inFlightValidationRef.current) {
+          return inFlightValidationRef.current;
+        }
+      }
+
+      const seq = ++validationSeqRef.current;
+      if (showLoader) {
+        setLoading(true);
+      }
+      if (!claimSucceededRef.current) {
+        setClaimedReward((prev) => (prev ? null : prev));
+      }
+
+      const task = (async () => {
+        try {
+          const result = await giftDataService.validateGiftLink(normalizedToken);
+          if (
+            cancelled ||
+            seq !== validationSeqRef.current ||
+            activeTokenRef.current !== normalizedToken ||
+            claimSucceededRef.current ||
+            claimLockRef.current ||
+            isOpeningRef.current
+          ) {
+            return;
+          }
+          if (result.status !== 'valid_unclaimed') {
+            claimLockRef.current = false;
+            isOpeningRef.current = false;
+            setPhase('idle');
+            setIsOpening(false);
+            setClaimedReward(null);
+            setAcknowledged(false);
+            setErrorMessage(null);
+          }
+          setValidation(result);
+        } catch {
+          if (
+            cancelled ||
+            seq !== validationSeqRef.current ||
+            activeTokenRef.current !== normalizedToken ||
+            claimSucceededRef.current ||
+            claimLockRef.current ||
+            isOpeningRef.current
+          ) {
+            return;
+          }
+          if (showLoader) {
+            setValidation({ status: 'invalid' });
+          }
+        } finally {
+          if (!cancelled && seq === validationSeqRef.current) {
+            inFlightValidationRef.current = null;
+            if (showLoader) {
+              setLoading(false);
+            }
+          }
+        }
+      })();
+
+      inFlightValidationRef.current = task;
+      return task;
+    };
+
+    const handlePageShow = (event: PageTransitionEvent) => {
+      if (!event.persisted) return;
+      // Clear any bfcache-frozen claim state from an earlier session/mount before re-validating
+      claimSucceededRef.current = false;
+      claimLockRef.current = false;
+      isOpeningRef.current = false;
+      setIsOpening(false);
+      setPhase('idle');
+      setClaimedReward(null);
+      setAcknowledged(false);
+      setErrorMessage(null);
+      void runServerValidation({ forceNew: true, showLoader: true });
+    };
+
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        void runServerValidation({ forceNew: false, showLoader: false });
       }
     };
 
-    void runInitialValidation();
+    const handleWindowFocus = () => {
+      void runServerValidation({ forceNew: false, showLoader: false });
+    };
+
+    void runServerValidation({ forceNew: true, showLoader: true });
+
+    window.addEventListener('pageshow', handlePageShow);
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    window.addEventListener('focus', handleWindowFocus);
 
     return () => {
       cancelled = true;
+      validationSeqRef.current += 1;
+      inFlightValidationRef.current = null;
+      window.removeEventListener('pageshow', handlePageShow);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+      window.removeEventListener('focus', handleWindowFocus);
     };
   }, [normalizedToken]);
 
@@ -190,6 +288,7 @@ export const GiftClaimPage: React.FC = () => {
     }
 
     claimLockRef.current = true;
+    isOpeningRef.current = true;
     setIsOpening(true);
     setErrorMessage(null);
 
@@ -216,8 +315,22 @@ export const GiftClaimPage: React.FC = () => {
     } catch {
       if (activeTokenRef.current !== normalizedToken || claimSucceededRef.current) return;
       claimLockRef.current = false;
+      isOpeningRef.current = false;
       setPhase('idle');
       setIsOpening(false);
+      try {
+        const serverCheck = await giftDataService.validateGiftLink(normalizedToken);
+        if (activeTokenRef.current === normalizedToken && !claimSucceededRef.current) {
+          if (serverCheck.status !== 'valid_unclaimed') {
+            setClaimedReward(null);
+            setValidation(serverCheck);
+            return;
+          }
+          setValidation(serverCheck);
+        }
+      } catch {
+        // Fall through to retry message below
+      }
       setErrorMessage('Could not unseal your gift right now. Please tap the gift box again.');
       return;
     }
@@ -225,6 +338,7 @@ export const GiftClaimPage: React.FC = () => {
     if (activeTokenRef.current !== normalizedToken || claimSucceededRef.current) return;
 
     if (!claimResult.ok) {
+      isOpeningRef.current = false;
       setPhase('idle');
       setIsOpening(false);
 
@@ -287,6 +401,7 @@ export const GiftClaimPage: React.FC = () => {
     setClaimedReward(revealedReward);
     setPhase('reveal');
     audioEngine.playReveal();
+    isOpeningRef.current = false;
     setIsOpening(false);
   };
 

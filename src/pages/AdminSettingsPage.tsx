@@ -20,7 +20,7 @@ export const AdminSettingsPage: React.FC = () => {
         setSettings({
           brandName: 'VICTORIA SMITH',
           campaignHeadline: "Santa's Mystery Gift Box",
-          defaultExpiryDays: 30,
+          defaultExpiryDays: 0,
         });
       });
   }, []);
