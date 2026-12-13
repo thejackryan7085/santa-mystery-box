@@ -91,21 +91,21 @@ export const SnowfallCanvas: React.FC<SnowfallCanvasProps> = ({
         }
 
         if (f.gold) {
-          const glowAlpha = f.alpha * (0.65 + 0.35 * Math.sin(tick * 1.8 + f.phase));
-          // Lightweight outer halo (avoids expensive shadowBlur on mid-range mobile GPUs)
+          const glowAlpha = f.alpha * (0.62 + 0.34 * Math.sin(tick * 1.6 + f.phase));
+          // Lightweight outer golden bokeh halo (avoids expensive shadowBlur on mid-range mobile GPUs)
           ctx.beginPath();
-          ctx.arc(f.x, f.y, f.r * 2.3, 0, Math.PI * 2);
-          ctx.fillStyle = `rgba(233, 210, 154, ${(glowAlpha * 0.22).toFixed(2)})`;
+          ctx.arc(f.x, f.y, f.r * 2.8, 0, Math.PI * 2);
+          ctx.fillStyle = `rgba(233, 210, 154, ${(glowAlpha * 0.18).toFixed(2)})`;
           ctx.fill();
 
           ctx.beginPath();
-          ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
-          ctx.fillStyle = `rgba(233, 210, 154, ${glowAlpha.toFixed(2)})`;
+          ctx.arc(f.x, f.y, f.r * 1.05, 0, Math.PI * 2);
+          ctx.fillStyle = `rgba(249, 232, 186, ${glowAlpha.toFixed(2)})`;
           ctx.fill();
         } else {
           ctx.beginPath();
           ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
-          ctx.fillStyle = `rgba(248, 252, 255, ${f.alpha.toFixed(2)})`;
+          ctx.fillStyle = `rgba(248, 252, 255, ${(f.alpha * 0.88).toFixed(2)})`;
           ctx.fill();
         }
       }

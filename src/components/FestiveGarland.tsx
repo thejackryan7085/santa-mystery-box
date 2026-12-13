@@ -21,9 +21,9 @@ export const FestiveGarland: React.FC<FestiveGarlandProps> = ({ className = '' }
       >
         <defs>
           <linearGradient id="garlandPine" x1="0%" y1="0%" x2="100%" y2="0%">
-            <stop offset="0%" stopColor="#0E4A36" stopOpacity="0.85" />
-            <stop offset="50%" stopColor="#166534" stopOpacity="0.95" />
-            <stop offset="100%" stopColor="#0E4A36" stopOpacity="0.85" />
+            <stop offset="0%" stopColor="#083324" stopOpacity="0.9" />
+            <stop offset="50%" stopColor="#11502B" stopOpacity="0.95" />
+            <stop offset="100%" stopColor="#083324" stopOpacity="0.9" />
           </linearGradient>
           <radialGradient id="bulbGold" cx="50%" cy="50%" r="50%">
             <stop offset="0%" stopColor="#FFF7DC" />

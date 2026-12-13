@@ -176,7 +176,7 @@ export const AdminCampaignsPage: React.FC = () => {
           ))}
         </div>
       ) : campaigns.length === 0 ? (
-        <div className="rounded-2xl border border-[#E9D29A]/35 bg-gradient-to-b from-[#0D1F3A]/96 to-[#050D1A]/99 p-12 text-center shadow-[inset_0_1px_0_rgba(255,248,225,0.1)]">
+        <div className="rounded-2xl border border-[#E9D29A]/35 bg-gradient-to-b from-[#0A192F]/96 to-[#030812]/99 p-12 text-center shadow-[inset_0_1px_0_rgba(255,248,225,0.1)]">
           <p className="text-base font-medium text-[#FFF4D6]">No campaigns yet</p>
           <p className="mt-1 text-sm text-[#C9D8E8]/75">
             Create a Christmas campaign to organize links and rewards.
@@ -192,7 +192,7 @@ export const AdminCampaignsPage: React.FC = () => {
             return (
               <div
                 key={camp.id}
-                className="rounded-2xl border border-[#E9D29A]/35 bg-gradient-to-b from-[#0D1F3A]/96 via-[#081427]/98 to-[#050D1A]/99 p-5 sm:p-6 shadow-[inset_0_1px_0_rgba(255,248,225,0.1),0_14px_38px_rgba(2,6,14,0.55)]"
+                className="rounded-2xl border border-[#E9D29A]/35 bg-gradient-to-b from-[#0A192F]/96 via-[#050F20]/98 to-[#030812]/99 p-5 sm:p-6 shadow-[inset_0_1px_0_rgba(255,248,225,0.1),0_14px_38px_rgba(2,6,14,0.55)]"
               >
                 <div className="flex flex-wrap items-start justify-between gap-4">
                   <div>
@@ -298,7 +298,7 @@ export const AdminCampaignsPage: React.FC = () => {
 
       {modalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm">
-          <div className="w-full max-w-lg rounded-2xl border border-[#E9D29A]/40 bg-gradient-to-b from-[#0D1F3A] to-[#040B16] p-6 shadow-[0_24px_80px_rgba(0,0,0,0.85)]">
+          <div className="w-full max-w-lg rounded-2xl border border-[#E9D29A]/40 bg-gradient-to-b from-[#0A192F] to-[#030812] p-6 shadow-[0_24px_80px_rgba(0,0,0,0.85)]">
             <div className="flex items-center justify-between border-b border-[#A8DDF5]/12 pb-4">
               <h3 className="font-sans text-lg font-semibold text-[#F8FCFF]">
                 {editingId ? 'Edit Campaign' : 'Create Holiday Campaign'}

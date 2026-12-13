@@ -36,17 +36,17 @@ export const AdminLoginPage: React.FC = () => {
   };
 
   return (
-    <div className="relative min-h-screen w-full overflow-x-hidden bg-[#040B16] text-[#F8FCFF] flex flex-col">
+    <div className="relative min-h-screen w-full overflow-x-hidden bg-[#030812] text-[#F8FCFF] flex flex-col">
       <div
         aria-hidden="true"
-        className="pointer-events-none fixed inset-0 bg-[radial-gradient(circle_at_50%_15%,#11325A_0%,#081931_44%,#040B16_80%)]"
+        className="pointer-events-none fixed inset-0 bg-[radial-gradient(circle_at_50%_15%,#0C213D_0%,#050E1E_48%,#02060F_85%)]"
       />
       <SnowfallCanvas density={45} withGoldSparkles className="fixed z-0 opacity-65" />
 
       <FestiveGarland className="relative z-20 shrink-0" />
 
       <div className="relative z-10 flex flex-1 items-center justify-center px-4 py-10">
-        <div className="relative w-full max-w-md rounded-3xl border border-[#E9D29A]/40 bg-gradient-to-b from-[#0D213D]/96 via-[#081529]/98 to-[#040B16]/99 p-7 sm:p-9 backdrop-blur-xl shadow-[inset_0_1px_0_rgba(255,248,225,0.14),0_26px_80px_rgba(2,6,14,0.75)]">
+        <div className="relative w-full max-w-md rounded-3xl border border-[#E9D29A]/45 bg-gradient-to-b from-[#0A192F]/96 via-[#050F20]/98 to-[#030812]/99 p-7 sm:p-9 backdrop-blur-xl shadow-[inset_0_1px_0_rgba(255,245,214,0.16),0_28px_84px_rgba(1,4,10,0.86)]">
           <div className="pointer-events-none absolute top-4 left-5 opacity-75">
             <ChristmasTreeMotif className="h-9 w-7" />
           </div>
@@ -82,7 +82,7 @@ export const AdminLoginPage: React.FC = () => {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="admin@victoriasmith.com"
-                className="w-full rounded-xl border border-[#E9D29A]/30 bg-[#040B16]/95 px-4 py-3 text-sm text-[#F8FCFF] placeholder:text-[#C9D8E8]/40 focus:border-[#E9D29A] focus:ring-1 focus:ring-[#E9D29A]/35 focus:outline-none transition-all duration-200"
+                className="w-full rounded-xl border border-[#E9D29A]/35 bg-[#030812]/95 px-4 py-3 text-sm text-[#F8FCFF] placeholder:text-[#C9D8E8]/40 focus:border-[#E9D29A] focus:ring-1 focus:ring-[#E9D29A]/35 focus:outline-none transition-all duration-200"
               />
             </div>
 
@@ -98,7 +98,7 @@ export const AdminLoginPage: React.FC = () => {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="Enter your password"
-                className="w-full rounded-xl border border-[#E9D29A]/30 bg-[#040B16]/95 px-4 py-3 text-sm text-[#F8FCFF] placeholder:text-[#C9D8E8]/40 focus:border-[#E9D29A] focus:ring-1 focus:ring-[#E9D29A]/35 focus:outline-none transition-all duration-200"
+                className="w-full rounded-xl border border-[#E9D29A]/35 bg-[#030812]/95 px-4 py-3 text-sm text-[#F8FCFF] placeholder:text-[#C9D8E8]/40 focus:border-[#E9D29A] focus:ring-1 focus:ring-[#E9D29A]/35 focus:outline-none transition-all duration-200"
               />
             </div>
 

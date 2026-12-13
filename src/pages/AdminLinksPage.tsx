@@ -276,7 +276,7 @@ export const AdminLinksPage: React.FC = () => {
 
   return (
     <AdminLayout title="Gift Links" authError={authError}>
-      <section className="rounded-2xl border border-[#E9D29A]/45 bg-gradient-to-b from-[#0D1F3A]/96 via-[#081427]/98 to-[#050D1A]/99 p-5 sm:p-6 shadow-[inset_0_1px_0_rgba(255,248,225,0.12),0_18px_46px_rgba(2,6,14,0.62)]">
+      <section className="rounded-2xl border border-[#E9D29A]/45 bg-gradient-to-b from-[#0A192F]/96 via-[#050F20]/98 to-[#030812]/99 p-5 sm:p-6 shadow-[inset_0_1px_0_rgba(255,248,225,0.12),0_18px_46px_rgba(2,6,14,0.62)]">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 className="font-display text-base sm:text-lg font-bold tracking-[0.06em] bg-gradient-to-b from-[#FFF8E3] via-[#ECD396] to-[#C8A152] bg-clip-text text-transparent flex items-center gap-2">
@@ -438,7 +438,7 @@ export const AdminLinksPage: React.FC = () => {
         )}
       </section>
 
-      <section className="mt-6 w-full max-w-full rounded-2xl border border-[#E9D29A]/35 bg-gradient-to-b from-[#0D1F3A]/96 via-[#081427]/98 to-[#050D1A]/99 shadow-[inset_0_1px_0_rgba(255,248,225,0.1),0_18px_46px_rgba(2,6,14,0.62)] overflow-hidden">
+      <section className="mt-6 w-full max-w-full rounded-2xl border border-[#E9D29A]/35 bg-gradient-to-b from-[#0A192F]/96 via-[#050F20]/98 to-[#030812]/99 shadow-[inset_0_1px_0_rgba(255,248,225,0.1),0_18px_46px_rgba(2,6,14,0.62)] overflow-hidden">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E9D29A]/15 px-4 py-4 sm:px-6">
           <div className="flex flex-wrap items-center gap-3 flex-1 min-w-0">
             <div className="relative w-full sm:flex-1 sm:max-w-xs min-w-0">

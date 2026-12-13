@@ -22,7 +22,7 @@ interface BurstParticle {
   isStar: boolean;
 }
 
-const PARTICLE_COLORS = ['#FFF8E1', '#E9D29A', '#F6DF9F', '#D4A853', '#A8DDF5'];
+const PARTICLE_COLORS = ['#FFFFFF', '#FFF8DF', '#E9D29A', '#F7E09E', '#CFA146'];
 
 export const MysteryGiftBox3D: React.FC<MysteryGiftBox3DProps> = ({
   phase,
@@ -252,12 +252,12 @@ export const MysteryGiftBox3D: React.FC<MysteryGiftBox3DProps> = ({
       {/* Soft Studio Warm Golden Backlight & Ground Bloom */}
       <div
         aria-hidden="true"
-        className={`pointer-events-none absolute inset-4 rounded-full blur-3xl transition-all duration-700 ${
+        className={`pointer-events-none absolute inset-3 rounded-full blur-3xl transition-all duration-700 ${
           isBurst
-            ? 'bg-[radial-gradient(circle,rgba(255,244,196,0.72)_0%,rgba(233,210,154,0.36)_46%,transparent_75%)] scale-125 opacity-100'
+            ? 'bg-[radial-gradient(circle,rgba(255,246,204,0.82)_0%,rgba(233,210,154,0.44)_46%,transparent_75%)] scale-125 opacity-100'
             : isLidHingedOpen
-            ? 'bg-[radial-gradient(circle,rgba(255,236,178,0.58)_0%,rgba(233,210,154,0.28)_48%,transparent_75%)] scale-110 opacity-95'
-            : 'bg-[radial-gradient(circle,rgba(233,210,154,0.34)_0%,rgba(136,19,27,0.18)_48%,transparent_74%)] scale-100 opacity-90'
+            ? 'bg-[radial-gradient(circle,rgba(255,238,184,0.66)_0%,rgba(233,210,154,0.34)_48%,transparent_75%)] scale-110 opacity-95'
+            : 'bg-[radial-gradient(circle,rgba(233,210,154,0.4)_0%,rgba(125,14,24,0.22)_48%,transparent_74%)] scale-100 opacity-95'
         }`}
       />
 
@@ -312,93 +312,93 @@ export const MysteryGiftBox3D: React.FC<MysteryGiftBox3DProps> = ({
           aria-hidden="true"
         >
           <defs>
-            {/* Deep Red Velvet Lighting Gradients (Studio Softbox + Velvet Falloff) */}
+            {/* Deep Red Velvet Lighting Gradients (Studio Softbox + Rich Burgundy Velvet Falloff) */}
             <linearGradient id="velvetFront" x1="8%" y1="0%" x2="95%" y2="100%">
-              <stop offset="0%" stopColor="#B81929" />
-              <stop offset="32%" stopColor="#8A0D1A" />
-              <stop offset="72%" stopColor="#5C050F" />
-              <stop offset="100%" stopColor="#350207" />
+              <stop offset="0%" stopColor="#A61120" />
+              <stop offset="34%" stopColor="#770814" />
+              <stop offset="72%" stopColor="#49030A" />
+              <stop offset="100%" stopColor="#260105" />
             </linearGradient>
 
             <linearGradient id="velvetSide" x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stopColor="#6D0813" />
-              <stop offset="55%" stopColor="#46030A" />
-              <stop offset="100%" stopColor="#260104" />
+              <stop offset="0%" stopColor="#5B050E" />
+              <stop offset="55%" stopColor="#380207" />
+              <stop offset="100%" stopColor="#1B0003" />
             </linearGradient>
 
             {/* Velvet Nap Radial Highlight for Luxurious Tactile Plushness */}
             <radialGradient id="velvetSheen" cx="32%" cy="22%" r="72%">
-              <stop offset="0%" stopColor="#FF9CA6" stopOpacity="0.24" />
-              <stop offset="48%" stopColor="#E11D48" stopOpacity="0.08" />
-              <stop offset="100%" stopColor="#1A0103" stopOpacity="0.34" />
+              <stop offset="0%" stopColor="#FFADB6" stopOpacity="0.24" />
+              <stop offset="48%" stopColor="#D61C38" stopOpacity="0.09" />
+              <stop offset="100%" stopColor="#140002" stopOpacity="0.42" />
             </radialGradient>
 
             {/* Lid Velvet Gradients */}
             <linearGradient id="velvetLidFront" x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stopColor="#D42234" />
-              <stop offset="45%" stopColor="#930E1C" />
-              <stop offset="100%" stopColor="#51040C" />
+              <stop offset="0%" stopColor="#C11A2B" />
+              <stop offset="48%" stopColor="#7E0915" />
+              <stop offset="100%" stopColor="#420209" />
             </linearGradient>
 
             <linearGradient id="velvetLidTop" x1="10%" y1="5%" x2="92%" y2="95%">
-              <stop offset="0%" stopColor="#E6394B" />
-              <stop offset="52%" stopColor="#A61221" />
-              <stop offset="100%" stopColor="#680610" />
+              <stop offset="0%" stopColor="#D9293B" />
+              <stop offset="52%" stopColor="#930D1B" />
+              <stop offset="100%" stopColor="#55040C" />
             </linearGradient>
 
-            {/* Rich Brushed Champagne-Gold Metallic Ribbon Gradients */}
+            {/* Rich Luminous Champagne-Gold Metallic Ribbon Gradients */}
             <linearGradient id="goldRibbonMain" x1="0%" y1="0%" x2="100%" y2="0%">
-              <stop offset="0%" stopColor="#A67B2E" />
-              <stop offset="18%" stopColor="#E9D29A" />
-              <stop offset="38%" stopColor="#FFF7DE" />
-              <stop offset="62%" stopColor="#DFBA6D" />
-              <stop offset="84%" stopColor="#9C7126" />
-              <stop offset="100%" stopColor="#C9A253" />
+              <stop offset="0%" stopColor="#B88935" />
+              <stop offset="18%" stopColor="#F1DCAA" />
+              <stop offset="38%" stopColor="#FFFBEF" />
+              <stop offset="62%" stopColor="#E9D29A" />
+              <stop offset="84%" stopColor="#A67A2A" />
+              <stop offset="100%" stopColor="#D8B162" />
             </linearGradient>
 
             <linearGradient id="goldRibbonSide" x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stopColor="#E9D29A" />
-              <stop offset="45%" stopColor="#C39848" />
-              <stop offset="100%" stopColor="#7C5619" />
+              <stop offset="0%" stopColor="#F3DFAF" />
+              <stop offset="45%" stopColor="#CE9F49" />
+              <stop offset="100%" stopColor="#855D1C" />
             </linearGradient>
 
             <linearGradient id="goldBowLoop" x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stopColor="#FFFBEF" />
-              <stop offset="28%" stopColor="#F3DFAF" />
-              <stop offset="68%" stopColor="#C89B48" />
-              <stop offset="100%" stopColor="#7D581B" />
+              <stop offset="0%" stopColor="#FFFFFF" />
+              <stop offset="28%" stopColor="#F7E6BC" />
+              <stop offset="68%" stopColor="#D2A44D" />
+              <stop offset="100%" stopColor="#875F1D" />
             </linearGradient>
 
             <linearGradient id="goldBowInner" x1="0%" y1="100%" x2="100%" y2="0%">
-              <stop offset="0%" stopColor="#593B0E" />
-              <stop offset="55%" stopColor="#966C24" />
-              <stop offset="100%" stopColor="#E9D29A" />
+              <stop offset="0%" stopColor="#5E3E0F" />
+              <stop offset="55%" stopColor="#A27629" />
+              <stop offset="100%" stopColor="#F3DFAF" />
             </linearGradient>
 
             <linearGradient id="champagneFoil" x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stopColor="#FFF7DC" />
+              <stop offset="0%" stopColor="#FFFBEF" />
               <stop offset="45%" stopColor="#E9D29A" />
-              <stop offset="100%" stopColor="#A97D2E" />
+              <stop offset="100%" stopColor="#B18330" />
             </linearGradient>
 
             {/* Warm Interior Light Eruption */}
-            <radialGradient id="innerGoldEruption" cx="50%" cy="56%" r="56%">
+            <radialGradient id="innerGoldEruption" cx="50%" cy="56%" r="58%">
               <stop offset="0%" stopColor="#FFFFFF" />
-              <stop offset="26%" stopColor="#FFF3C4" />
-              <stop offset="62%" stopColor="#E9D29A" stopOpacity="0.88" />
+              <stop offset="28%" stopColor="#FFF6D1" />
+              <stop offset="64%" stopColor="#E9D29A" stopOpacity="0.92" />
               <stop offset="100%" stopColor="#D97706" stopOpacity="0" />
             </radialGradient>
 
             {/* Soft Elliptical Shadow + Warm Floor Glow */}
             <radialGradient id="floorShadow" cx="50%" cy="50%" r="50%">
-              <stop offset="0%" stopColor="#020712" stopOpacity="0.82" />
-              <stop offset="62%" stopColor="#020712" stopOpacity="0.45" />
-              <stop offset="100%" stopColor="#020712" stopOpacity="0" />
+              <stop offset="0%" stopColor="#01040B" stopOpacity="0.88" />
+              <stop offset="62%" stopColor="#01040B" stopOpacity="0.52" />
+              <stop offset="100%" stopColor="#01040B" stopOpacity="0" />
             </radialGradient>
 
             <radialGradient id="floorGoldGlow" cx="50%" cy="50%" r="50%">
-              <stop offset="0%" stopColor="#E9D29A" stopOpacity="0.42" />
-              <stop offset="58%" stopColor="#E9D29A" stopOpacity="0.14" />
+              <stop offset="0%" stopColor="#E9D29A" stopOpacity="0.5" />
+              <stop offset="58%" stopColor="#E9D29A" stopOpacity="0.18" />
               <stop offset="100%" stopColor="#E9D29A" stopOpacity="0" />
             </radialGradient>
 
@@ -557,7 +557,7 @@ export const MysteryGiftBox3D: React.FC<MysteryGiftBox3DProps> = ({
                   y="50"
                   textAnchor="middle"
                   fill="url(#champagneFoil)"
-                  fontFamily="Cinzel, Georgia, serif"
+                  fontFamily="Playfair Display, Georgia, serif"
                   fontWeight="800"
                   fontSize="38"
                 >

@@ -88,7 +88,7 @@ export const ReferenceArtworkSlice: React.FC<ReferenceArtworkSliceProps> = ({
     return (
       <div
         aria-label={alt}
-        className={`bg-gradient-to-br from-[#102B4C] via-[#0A1E38] to-[#071426] ${className}`}
+        className={`bg-gradient-to-br from-[#0C213D] via-[#061224] to-[#030812] ${className}`}
       />
     );
   }

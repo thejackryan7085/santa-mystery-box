@@ -30,7 +30,7 @@ export const VictoriaCrownLogo: React.FC<VictoriaCrownLogoProps> = ({
     >
       {showImage && !imgError && (
         <div
-          className={`shrink-0 overflow-hidden rounded-xl border border-[#E9D29A]/45 bg-[#071426] shadow-[inset_0_1px_0_rgba(233,210,154,0.25),0_6px_20px_rgba(7,20,38,0.65)] ${
+          className={`shrink-0 overflow-hidden rounded-xl border border-[#E9D29A]/50 bg-[#030812] shadow-[inset_0_1px_0_rgba(255,245,214,0.24),0_6px_22px_rgba(2,5,12,0.78)] ${
             compact ? 'h-8 w-8 sm:h-9 sm:w-9' : 'h-9 w-9 sm:h-11 sm:w-11'
           }`}
         >
@@ -85,7 +85,7 @@ export const VictoriaCrownLogo: React.FC<VictoriaCrownLogoProps> = ({
 
         {/* Wordmark */}
         <span
-          className={`font-display font-bold tracking-[0.11em] sm:tracking-[0.18em] bg-gradient-to-b from-[#F8FCFF] via-[#E9D29A] to-[#C8A152] bg-clip-text text-transparent drop-shadow-[0_2px_10px_rgba(233,210,154,0.22)] whitespace-nowrap ${
+          className={`font-display font-bold tracking-[0.14em] sm:tracking-[0.2em] bg-gradient-to-b from-[#FFF9E6] via-[#E9D29A] to-[#C29542] bg-clip-text text-transparent drop-shadow-[0_2px_12px_rgba(233,210,154,0.26)] whitespace-nowrap ${
             compact ? 'text-[11px] sm:text-sm' : 'text-xs sm:text-[15px]'
           }`}
         >

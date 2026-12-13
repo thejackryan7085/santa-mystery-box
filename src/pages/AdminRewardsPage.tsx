@@ -163,7 +163,7 @@ export const AdminRewardsPage: React.FC = () => {
           ))}
         </div>
       ) : rewards.length === 0 ? (
-        <div className="rounded-2xl border border-[#E9D29A]/40 bg-gradient-to-b from-[#0D1F3A]/96 to-[#050D1A]/99 p-12 text-center shadow-[inset_0_1px_0_rgba(255,248,225,0.12),0_18px_46px_rgba(2,6,14,0.62)]">
+        <div className="rounded-2xl border border-[#E9D29A]/40 bg-gradient-to-b from-[#0A192F]/96 to-[#030812]/99 p-12 text-center shadow-[inset_0_1px_0_rgba(255,248,225,0.12),0_18px_46px_rgba(2,6,14,0.62)]">
           <p className="text-base font-semibold text-[#FFF4D6]">No rewards configured yet</p>
           <p className="mt-1 text-sm text-[#C9D8E8]/75">
             Add at least one Christmas reward so you can pre-assign it when generating gift links.
@@ -188,7 +188,7 @@ export const AdminRewardsPage: React.FC = () => {
             return (
               <div
                 key={reward.id}
-                className={`flex flex-col justify-between rounded-2xl border bg-gradient-to-b from-[#0D1F3A]/96 via-[#081427]/98 to-[#050D1A]/99 p-5 shadow-[inset_0_1px_0_rgba(255,248,225,0.1),0_14px_38px_rgba(2,6,14,0.55)] transition-colors duration-200 ${
+                className={`flex flex-col justify-between rounded-2xl border bg-gradient-to-b from-[#0A192F]/96 via-[#050F20]/98 to-[#030812]/99 p-5 shadow-[inset_0_1px_0_rgba(255,248,225,0.1),0_14px_38px_rgba(2,6,14,0.55)] transition-colors duration-200 ${
                   reward.enabled
                     ? 'border-[#E9D29A]/35 hover:border-[#E9D29A]/55'
                     : 'border-[#A8DDF5]/12 opacity-65'
@@ -269,7 +269,7 @@ export const AdminRewardsPage: React.FC = () => {
 
       {modalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm">
-          <div className="w-full max-w-lg rounded-2xl border border-[#E9D29A]/40 bg-gradient-to-b from-[#0D1F3A] to-[#040B16] p-6 shadow-[0_24px_80px_rgba(0,0,0,0.85)]">
+          <div className="w-full max-w-lg rounded-2xl border border-[#E9D29A]/40 bg-gradient-to-b from-[#0A192F] to-[#030812] p-6 shadow-[0_24px_80px_rgba(0,0,0,0.85)]">
             <div className="flex items-center justify-between border-b border-[#E9D29A]/15 pb-4">
               <h3 className="font-display text-lg font-bold text-[#FBF0D0]">
                 {form.id ? 'Edit Reward' : 'Add Christmas Reward'}

@@ -28,7 +28,7 @@ const AdminSettingsPage = lazy(() =>
 );
 
 const AdminLoadingSpinner: React.FC = () => (
-  <div className="min-h-screen w-full bg-[#071426] text-[#F8FCFF] flex items-center justify-center">
+  <div className="min-h-screen w-full bg-[#030812] text-[#F8FCFF] flex items-center justify-center">
     <div className="h-10 w-10 animate-spin rounded-full border-2 border-[#A8DDF5]/25 border-t-[#E9D29A]" />
   </div>
 );

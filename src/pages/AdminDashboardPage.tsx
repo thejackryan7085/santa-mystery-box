@@ -506,7 +506,7 @@ export const AdminDashboardPage: React.FC = () => {
         {statItems.map((stat) => (
           <div
             key={stat.label}
-            className="rounded-xl border border-[#E9D29A]/35 bg-gradient-to-b from-[#0D1F3A]/92 to-[#050D1A]/96 px-3.5 py-3 shadow-[inset_0_1px_0_rgba(255,248,225,0.08),0_10px_24px_rgba(2,6,14,0.45)]"
+            className="rounded-xl border border-[#E9D29A]/35 bg-gradient-to-b from-[#0A192F]/94 to-[#030812]/97 px-3.5 py-3 shadow-[inset_0_1px_0_rgba(255,248,225,0.08),0_10px_24px_rgba(2,6,14,0.45)]"
           >
             <p className="text-[11px] font-medium tracking-wide text-[#C9D8E8]/80 truncate">{stat.label}</p>
             <p className={`mt-1 font-mono-tabular text-xl sm:text-2xl font-bold ${stat.accent}`}>
@@ -517,7 +517,7 @@ export const AdminDashboardPage: React.FC = () => {
       </section>
 
       {/* CARD 2 — GENERATE GIFT LINK */}
-      <section className="rounded-2xl border border-[#E9D29A]/45 bg-gradient-to-b from-[#0D1F3A]/96 via-[#081427]/98 to-[#050D1A]/99 p-5 sm:p-6 shadow-[inset_0_1px_0_rgba(255,248,225,0.12),0_18px_46px_rgba(2,6,14,0.62)]">
+      <section className="rounded-2xl border border-[#E9D29A]/45 bg-gradient-to-b from-[#0A192F]/96 via-[#050F20]/98 to-[#030812]/99 p-5 sm:p-6 shadow-[inset_0_1px_0_rgba(255,248,225,0.12),0_18px_46px_rgba(2,6,14,0.62)]">
         <p className="text-[11px] font-semibold tracking-[0.16em] text-[#E9D29A]/90">
           COLLECTION: GIFTLINKS · 1 LINK = 1 CHRISTMAS SURPRISE
         </p>
@@ -712,7 +712,7 @@ export const AdminDashboardPage: React.FC = () => {
       </section>
 
       {/* CARD 3 — REWARD MANAGEMENT */}
-      <section className="rounded-2xl border border-[#E9D29A]/45 bg-gradient-to-b from-[#0D1F3A]/96 via-[#081427]/98 to-[#050D1A]/99 p-5 sm:p-6 shadow-[inset_0_1px_0_rgba(255,248,225,0.12),0_18px_46px_rgba(2,6,14,0.62)]">
+      <section className="rounded-2xl border border-[#E9D29A]/45 bg-gradient-to-b from-[#0A192F]/96 via-[#050F20]/98 to-[#030812]/99 p-5 sm:p-6 shadow-[inset_0_1px_0_rgba(255,248,225,0.12),0_18px_46px_rgba(2,6,14,0.62)]">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
             <p className="text-[11px] font-semibold tracking-[0.16em] text-[#E9D29A]/90">
@@ -819,7 +819,7 @@ export const AdminDashboardPage: React.FC = () => {
       </section>
 
       {/* CARD 4 — SAVED LINKS & CLAIM HISTORY */}
-      <section className="rounded-2xl border border-[#E9D29A]/45 bg-gradient-to-b from-[#0D1F3A]/96 via-[#081427]/98 to-[#050D1A]/99 p-5 sm:p-6 shadow-[inset_0_1px_0_rgba(255,248,225,0.12),0_18px_46px_rgba(2,6,14,0.62)]">
+      <section className="rounded-2xl border border-[#E9D29A]/45 bg-gradient-to-b from-[#0A192F]/96 via-[#050F20]/98 to-[#030812]/99 p-5 sm:p-6 shadow-[inset_0_1px_0_rgba(255,248,225,0.12),0_18px_46px_rgba(2,6,14,0.62)]">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
             <p className="text-[11px] font-semibold tracking-[0.16em] text-[#E9D29A]/90">
@@ -1037,7 +1037,7 @@ export const AdminDashboardPage: React.FC = () => {
       </section>
 
       {/* CARD 5 — CAMPAIGNS MANAGEMENT */}
-      <section className="rounded-2xl border border-[#E9D29A]/45 bg-gradient-to-b from-[#0D1F3A]/96 via-[#081427]/98 to-[#050D1A]/99 p-5 sm:p-6 shadow-[inset_0_1px_0_rgba(255,248,225,0.12),0_18px_46px_rgba(2,6,14,0.62)]">
+      <section className="rounded-2xl border border-[#E9D29A]/45 bg-gradient-to-b from-[#0A192F]/96 via-[#050F20]/98 to-[#030812]/99 p-5 sm:p-6 shadow-[inset_0_1px_0_rgba(255,248,225,0.12),0_18px_46px_rgba(2,6,14,0.62)]">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <p className="text-[11px] font-semibold tracking-[0.16em] text-[#E9D29A]/90">

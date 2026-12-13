@@ -49,7 +49,7 @@ export const AdminConfirmModal: React.FC<AdminConfirmModalProps> = ({
         if (e.target === e.currentTarget && !loading) onClose();
       }}
     >
-      <div className="w-full max-w-md rounded-2xl border border-[#E9D29A]/40 bg-gradient-to-b from-[#0D1F3A] to-[#040B16] p-6 shadow-[inset_0_1px_0_rgba(255,248,225,0.12),0_24px_80px_rgba(0,0,0,0.85)]">
+      <div className="w-full max-w-md rounded-2xl border border-[#E9D29A]/45 bg-gradient-to-b from-[#0A192F] to-[#030812] p-6 shadow-[inset_0_1px_0_rgba(255,245,214,0.14),0_26px_84px_rgba(0,0,0,0.9)]">
         <div className="flex items-start justify-between gap-3 border-b border-[#E9D29A]/15 pb-4">
           <div className="flex items-center gap-2.5 min-w-0">
             <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#991B1B]/60 bg-[#6D1318]/50 text-rose-200">

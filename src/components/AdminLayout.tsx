@@ -46,17 +46,17 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ authError, children })
   const clock = formatLiveClockParts(now, timeZone);
 
   return (
-    <div className="relative min-h-screen w-full overflow-x-hidden bg-[#040B16] text-[#F8FCFF] flex flex-col">
+    <div className="relative min-h-screen w-full overflow-x-hidden bg-[#030812] text-[#F8FCFF] flex flex-col">
       {/* Obsidian-Midnight Christmas Sky & Festive Glow Backdrop */}
       <div className="pointer-events-none fixed inset-0 overflow-hidden" aria-hidden="true">
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_50%_0%,#102C50_0%,#07162A_46%,#040B16_100%)]" />
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_50%_0%,#0C213D_0%,#050E1E_48%,#02060F_100%)]" />
         <div
           className="absolute -top-24 left-1/4 h-72 w-72 rounded-full blur-3xl opacity-22"
-          style={{ background: 'radial-gradient(circle, rgba(142,27,32,0.55) 0%, transparent 72%)' }}
+          style={{ background: 'radial-gradient(circle, rgba(142,27,32,0.5) 0%, transparent 72%)' }}
         />
         <div
-          className="absolute top-1/3 right-0 h-80 w-80 rounded-full blur-3xl opacity-18"
-          style={{ background: 'radial-gradient(circle, rgba(20,83,45,0.5) 0%, transparent 72%)' }}
+          className="absolute top-1/3 right-0 h-80 w-80 rounded-full blur-3xl opacity-16"
+          style={{ background: 'radial-gradient(circle, rgba(20,83,45,0.45) 0%, transparent 72%)' }}
         />
       </div>
 
@@ -64,15 +64,15 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ authError, children })
       <SnowfallCanvas density={30} withGoldSparkles={false} className="fixed z-0 opacity-45" />
 
       {/* Top Evergreen Garland & Lights Trim */}
-      <FestiveGarland className="relative z-30 shrink-0 bg-[#040B16]/90" />
+      <FestiveGarland className="relative z-30 shrink-0 bg-[#030812]/95" />
 
       {/* Mobile-First Single-Column Stacked Cards Container */}
       <main className="relative z-10 w-full max-w-2xl mx-auto px-4 py-6 sm:py-8 space-y-5.5 flex-1">
         {/* CARD 1 — Header */}
-        <header className="rounded-2xl border border-[#E9D29A]/45 bg-gradient-to-b from-[#0D1F3A]/96 via-[#081427]/98 to-[#050D1A]/99 px-4 py-4 sm:px-6 sm:py-5 shadow-[inset_0_1px_0_rgba(255,248,225,0.12),0_18px_46px_rgba(2,6,14,0.62)]">
+        <header className="rounded-2xl border border-[#E9D29A]/50 bg-gradient-to-b from-[#0A192F]/96 via-[#050F20]/98 to-[#030812]/99 px-4 py-4 sm:px-6 sm:py-5 shadow-[inset_0_1px_0_rgba(255,245,214,0.14),0_20px_52px_rgba(1,4,10,0.75)]">
           <div className="flex items-center justify-between gap-3 sm:gap-4">
             <div className="flex items-center gap-3 sm:gap-4 min-w-0">
-              <div className="h-12 w-12 sm:h-14 sm:w-14 shrink-0 overflow-hidden rounded-xl border border-[#E9D29A]/60 bg-[#040B16] shadow-[inset_0_1px_0_rgba(255,248,225,0.2),0_0_18px_rgba(233,210,154,0.2)] flex items-center justify-center">
+              <div className="h-12 w-12 sm:h-14 sm:w-14 shrink-0 overflow-hidden rounded-xl border border-[#E9D29A]/60 bg-[#030812] shadow-[inset_0_1px_0_rgba(255,248,225,0.2),0_0_18px_rgba(233,210,154,0.2)] flex items-center justify-center">
                 {!logoError ? (
                   <img
                     src={getVictoriaLogoUrl()}
@@ -121,10 +121,10 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ authError, children })
         {/* LIVE INTERNATIONAL CLOCK CARD */}
         <section
           aria-label="Live international clock"
-          className="rounded-2xl border border-[#E9D29A]/45 bg-gradient-to-b from-[#0D1F3A]/96 via-[#081427]/98 to-[#050D1A]/99 p-4 sm:p-6 shadow-[inset_0_1px_0_rgba(255,248,225,0.12),0_18px_46px_rgba(2,6,14,0.62)]"
+          className="rounded-2xl border border-[#E9D29A]/50 bg-gradient-to-b from-[#0A192F]/96 via-[#050F20]/98 to-[#030812]/99 p-4 sm:p-6 shadow-[inset_0_1px_0_rgba(255,245,214,0.14),0_20px_52px_rgba(1,4,10,0.75)]"
         >
           <div className="flex items-start gap-3.5 sm:gap-4">
-            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[#E9D29A]/45 bg-[#040B16] text-[#E9D29A] shadow-[inset_0_1px_0_rgba(255,248,225,0.1)]">
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[#E9D29A]/45 bg-[#030812] text-[#E9D29A] shadow-[inset_0_1px_0_rgba(255,248,225,0.1)]">
               <Clock className="h-5 w-5" aria-hidden="true" />
             </div>
 
@@ -160,7 +160,7 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ authError, children })
               id="admin-timezone-select"
               value={timeZone}
               onChange={(e) => setTimeZone(e.target.value)}
-              className="w-full rounded-xl border border-[#E9D29A]/35 bg-[#040B16]/95 px-3.5 py-2.5 text-sm text-[#F8FCFF] focus:border-[#E9D29A] focus:ring-1 focus:ring-[#E9D29A]/35 focus:outline-none transition-all duration-200 cursor-pointer"
+              className="w-full rounded-xl border border-[#E9D29A]/35 bg-[#030812]/95 px-3.5 py-2.5 text-sm text-[#F8FCFF] focus:border-[#E9D29A] focus:ring-1 focus:ring-[#E9D29A]/35 focus:outline-none transition-all duration-200 cursor-pointer"
             >
               {ADMIN_TIMEZONES.map((tz) => (
                 <option key={tz.value} value={tz.value}>
@@ -174,7 +174,7 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ authError, children })
         {/* Compact Single-Row Admin Route Navigation */}
         <nav
           aria-label="Admin sections"
-          className="flex flex-wrap items-center justify-between gap-1.5 rounded-2xl border border-[#E9D29A]/28 bg-[#071223]/92 p-1.5 shadow-[inset_0_1px_0_rgba(255,248,225,0.06)]"
+          className="flex flex-wrap items-center justify-between gap-1.5 rounded-2xl border border-[#E9D29A]/35 bg-[#040B18]/94 p-1.5 shadow-[inset_0_1px_0_rgba(255,245,214,0.08)]"
         >
           <div className="flex flex-wrap items-center gap-1">
             {NAV_LINKS.map((item) => (
@@ -207,7 +207,7 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ authError, children })
         {authError ? (
           <div
             role="alert"
-            className="rounded-2xl border border-[#991B1B]/65 bg-gradient-to-b from-[#0D1F3A]/96 to-[#050D1A]/99 p-7 text-center shadow-[0_24px_65px_rgba(2,6,14,0.75)]"
+            className="rounded-2xl border border-[#991B1B]/65 bg-gradient-to-b from-[#0A192F]/96 to-[#030812]/99 p-7 text-center shadow-[0_24px_65px_rgba(1,4,10,0.82)]"
           >
             <p className="font-display text-lg font-bold tracking-wide text-rose-300">{authError}</p>
             <p className="mt-2 text-xs sm:text-sm text-[#C9D8E8]">
