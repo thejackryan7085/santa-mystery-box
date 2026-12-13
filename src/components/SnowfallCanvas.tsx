@@ -18,7 +18,7 @@ interface Flake {
 }
 
 export const SnowfallCanvas: React.FC<SnowfallCanvasProps> = ({
-  density = 85,
+  density = 68,
   withGoldSparkles = true,
   className = '',
 }) => {
@@ -27,7 +27,7 @@ export const SnowfallCanvas: React.FC<SnowfallCanvasProps> = ({
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
-    const ctx = canvas.getContext('2d');
+    const ctx = canvas.getContext('2d', { alpha: true });
     if (!ctx) return;
 
     const prefersReduced =
@@ -35,39 +35,51 @@ export const SnowfallCanvas: React.FC<SnowfallCanvasProps> = ({
       window.matchMedia &&
       window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-    let width = (canvas.width = canvas.offsetWidth || window.innerWidth);
-    let height = (canvas.height = canvas.offsetHeight || window.innerHeight);
+    let width = 0;
+    let height = 0;
+    let dpr = 1;
 
-    const handleResize = () => {
+    const syncSize = () => {
       if (!canvas) return;
-      width = canvas.width = canvas.offsetWidth || window.innerWidth;
-      height = canvas.height = canvas.offsetHeight || window.innerHeight;
+      dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+      width = canvas.offsetWidth || window.innerWidth;
+      height = canvas.offsetHeight || window.innerHeight;
+      canvas.width = Math.round(width * dpr);
+      canvas.height = Math.round(height * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     };
 
-    window.addEventListener('resize', handleResize);
+    syncSize();
+    window.addEventListener('resize', syncSize, { passive: true });
 
-    const count = prefersReduced ? Math.min(25, density) : density;
+    const isMobileViewport = width < 640;
+    const targetDensity = isMobileViewport
+      ? Math.min(density, 42)
+      : Math.min(density, 68);
+    const count = prefersReduced ? Math.min(20, targetDensity) : targetDensity;
+
     const flakes: Flake[] = Array.from({ length: count }, (_, i) => ({
       x: Math.random() * width,
       y: Math.random() * height,
-      r: Math.random() * 2.4 + 0.8,
-      vx: (Math.random() - 0.5) * 0.45,
-      vy: Math.random() * 0.9 + 0.35,
-      alpha: Math.random() * 0.65 + 0.25,
+      r: Math.random() * 2.1 + 0.85,
+      vx: (Math.random() - 0.5) * 0.35,
+      vy: Math.random() * 0.75 + 0.3,
+      alpha: Math.random() * 0.55 + 0.25,
       gold: withGoldSparkles && i % 7 === 0,
       phase: Math.random() * Math.PI * 2,
     }));
 
     let rafId = 0;
     let tick = 0;
+    let paused = typeof document !== 'undefined' && document.hidden;
 
-    const draw = () => {
+    const drawFrame = () => {
       ctx.clearRect(0, 0, width, height);
-      tick += 0.015;
+      tick += 0.014;
 
       for (const f of flakes) {
         if (!prefersReduced) {
-          f.x += f.vx + Math.sin(tick + f.phase) * 0.25;
+          f.x += f.vx + Math.sin(tick + f.phase) * 0.22;
           f.y += f.vy;
 
           if (f.y > height + 8) {
@@ -78,31 +90,45 @@ export const SnowfallCanvas: React.FC<SnowfallCanvasProps> = ({
           if (f.x < -8) f.x = width + 8;
         }
 
-        ctx.beginPath();
-        ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
         if (f.gold) {
-          const glowAlpha = f.alpha * (0.65 + 0.35 * Math.sin(tick * 2 + f.phase));
+          const glowAlpha = f.alpha * (0.65 + 0.35 * Math.sin(tick * 1.8 + f.phase));
+          // Lightweight outer halo (avoids expensive shadowBlur on mid-range mobile GPUs)
+          ctx.beginPath();
+          ctx.arc(f.x, f.y, f.r * 2.3, 0, Math.PI * 2);
+          ctx.fillStyle = `rgba(233, 210, 154, ${(glowAlpha * 0.22).toFixed(2)})`;
+          ctx.fill();
+
+          ctx.beginPath();
+          ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
           ctx.fillStyle = `rgba(233, 210, 154, ${glowAlpha.toFixed(2)})`;
-          ctx.shadowColor = 'rgba(233, 210, 154, 0.85)';
-          ctx.shadowBlur = 8;
+          ctx.fill();
         } else {
+          ctx.beginPath();
+          ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
           ctx.fillStyle = `rgba(248, 252, 255, ${f.alpha.toFixed(2)})`;
-          ctx.shadowColor = 'rgba(168, 221, 245, 0.4)';
-          ctx.shadowBlur = 4;
+          ctx.fill();
         }
-        ctx.fill();
-        ctx.shadowBlur = 0;
       }
 
-      if (!prefersReduced) {
-        rafId = window.requestAnimationFrame(draw);
+      if (!prefersReduced && !paused) {
+        rafId = window.requestAnimationFrame(drawFrame);
       }
     };
 
-    draw();
+    const handleVisibilityChange = () => {
+      paused = document.hidden;
+      if (!paused && !prefersReduced) {
+        if (rafId) window.cancelAnimationFrame(rafId);
+        rafId = window.requestAnimationFrame(drawFrame);
+      }
+    };
+
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    drawFrame();
 
     return () => {
-      window.removeEventListener('resize', handleResize);
+      window.removeEventListener('resize', syncSize);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
       if (rafId) window.cancelAnimationFrame(rafId);
     };
   }, [density, withGoldSparkles]);
@@ -111,7 +137,7 @@ export const SnowfallCanvas: React.FC<SnowfallCanvasProps> = ({
     <canvas
       ref={canvasRef}
       aria-hidden="true"
-      className={`pointer-events-none absolute inset-0 h-full w-full ${className}`}
+      className={`pointer-events-none fixed inset-0 h-full w-full ${className}`}
     />
   );
 };

@@ -96,22 +96,25 @@ export function formatAdminTimestamp(
 
 /**
  * Formats an ISO UTC timestamp in the customer's own automatic device local timezone
- * (e.g. US local time in the US, IST in India).
+ * in a clean, human-friendly format (e.g. "13 December 2026, 7:24 PM") without GMT offsets.
  */
 export function formatCustomerLocalDateTime(iso: string | null | undefined): string {
   if (!iso) return '—';
   try {
     const d = new Date(iso);
-    if (Number.isNaN(d.getTime())) return iso;
-    return new Intl.DateTimeFormat(undefined, {
-      month: 'short',
+    if (Number.isNaN(d.getTime())) return '—';
+    const datePart = new Intl.DateTimeFormat('en-GB', {
       day: 'numeric',
+      month: 'long',
       year: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit',
-      timeZoneName: 'short',
     }).format(d);
+    const timePart = new Intl.DateTimeFormat('en-US', {
+      hour: 'numeric',
+      minute: '2-digit',
+      hour12: true,
+    }).format(d);
+    return `${datePart}, ${timePart}`;
   } catch {
-    return iso;
+    return '—';
   }
 }

@@ -4,7 +4,7 @@ import { AnimatePresence, motion } from 'motion/react';
 import confetti from 'canvas-confetti';
 import {
   AlertCircle,
-  CheckCircle2,
+  Check,
   Clock,
   ExternalLink,
   Gift,
@@ -18,7 +18,7 @@ import { SnowfallCanvas } from '../components/SnowfallCanvas';
 import { MysteryGiftBox3D, type BoxOpenPhase } from '../components/MysteryGiftBox3D';
 import { RewardArtBadge } from '../components/RewardArtBadge';
 import { ReferenceArtworkSlice } from '../components/ReferenceArtworkSlice';
-import { ChristmasTreeMotif, FestiveGarland } from '../components/FestiveGarland';
+import { FestiveGarland } from '../components/FestiveGarland';
 import { giftDataService } from '../services/giftDataService';
 import type { ClaimResult, GiftValidationState, Reward } from '../types/christmas';
 import { audioEngine } from '../utils/audioEngine';
@@ -93,39 +93,30 @@ export const GiftClaimPage: React.FC = () => {
 
     try {
       confetti({
-        particleCount: 135,
-        spread: 95,
-        startVelocity: 48,
+        particleCount: 120,
+        spread: 90,
+        startVelocity: 46,
         origin: { y: 0.56 },
-        colors: ['#FFF5D6', '#E9D29A', '#A8DDF5', '#F8FCFF', '#B91C1C'],
+        colors: ['#F8FCFF', '#E9D29A', '#A8DDF5', '#C9D8E8', '#B91C1C'],
       });
       window.setTimeout(() => {
         confetti({
-          particleCount: 85,
+          particleCount: 75,
           angle: 60,
-          spread: 72,
-          startVelocity: 44,
-          origin: { x: 0.12, y: 0.62 },
-          colors: ['#FFF5D6', '#E9D29A', '#A8DDF5', '#F8FCFF'],
+          spread: 70,
+          startVelocity: 42,
+          origin: { x: 0.14, y: 0.62 },
+          colors: ['#F8FCFF', '#E9D29A', '#A8DDF5'],
         });
         confetti({
-          particleCount: 85,
+          particleCount: 75,
           angle: 120,
-          spread: 72,
-          startVelocity: 44,
-          origin: { x: 0.88, y: 0.62 },
-          colors: ['#FFF5D6', '#E9D29A', '#A8DDF5', '#F8FCFF'],
+          spread: 70,
+          startVelocity: 42,
+          origin: { x: 0.86, y: 0.62 },
+          colors: ['#F8FCFF', '#E9D29A', '#A8DDF5'],
         });
       }, 180);
-      window.setTimeout(() => {
-        confetti({
-          particleCount: 70,
-          spread: 110,
-          startVelocity: 36,
-          origin: { y: 0.45 },
-          colors: ['#E9D29A', '#FFD166', '#FFFFFF', '#A8DDF5'],
-        });
-      }, 420);
     } catch {
       // Safe no-op if canvas confetti cannot run
     }
@@ -148,21 +139,21 @@ export const GiftClaimPage: React.FC = () => {
     setIsOpening(true);
     setErrorMessage(null);
 
-    // Step 1: Tap & Shake
+    // Step 1: Gentle Camera Zoom + Anticipation Shake
     setPhase('tap');
     audioEngine.playBoxTap();
 
-    await new Promise((r) => window.setTimeout(r, 650));
+    await new Promise((r) => window.setTimeout(r, 750));
     if (activeTokenRef.current !== normalizedToken) return;
 
-    // Step 2: Anticipation (light glows, lid loosens) + atomic claim transaction
+    // Step 2: Ribbon & Bow Loosen, Hinged Lid Opens, Golden Glow Builds + Atomic Claim
     setPhase('anticipation');
     audioEngine.playAnticipation();
 
     let claimResult: ClaimResult;
     try {
       const claimPromise = giftDataService.claimGiftLink(normalizedToken, trimmedCustomerName);
-      const minAnticipationDelay = new Promise((r) => window.setTimeout(r, 950));
+      const minAnticipationDelay = new Promise((r) => window.setTimeout(r, 1200));
       const [result]: [ClaimResult, unknown] = await Promise.all([
         claimPromise,
         minAnticipationDelay,
@@ -227,12 +218,12 @@ export const GiftClaimPage: React.FC = () => {
       customerName: claimResult.link.customerName,
     };
 
-    // Step 3: Burst (lid flies open, golden & icy particles burst + confetti explosion)
+    // Step 3: Burst (lid lifts away, golden particles & warm light erupt + confetti)
     setPhase('burst');
     audioEngine.playBurst();
     fireChristmasConfetti();
 
-    await new Promise((r) => window.setTimeout(r, 950));
+    await new Promise((r) => window.setTimeout(r, 1050));
     if (activeTokenRef.current !== normalizedToken) return;
 
     // Step 4: Reveal Congratulations Card with the reward returned by this claim
@@ -243,71 +234,99 @@ export const GiftClaimPage: React.FC = () => {
   };
 
   const showOpeningSanta = phase === 'burst' || phase === 'reveal' || Boolean(claimedReward);
+  const isSequenceActive = phase === 'tap' || phase === 'anticipation' || phase === 'burst';
 
   return (
-    <div className="relative min-h-screen w-full overflow-x-hidden bg-[#040B16] text-[#F8FCFF] flex flex-col">
-      {/* Obsidian-Midnight & Aurora Backdrop */}
+    <div className="relative min-h-screen w-full max-w-full overflow-x-hidden bg-[#071426] text-[#F8FCFF] flex flex-col">
+      {/* Midnight Navy & Royal Blue Backdrop with Vignette & Golden Bloom */}
       <div className="pointer-events-none fixed inset-0 overflow-hidden" aria-hidden="true">
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_50%_20%,#11325A_0%,#081931_50%,#040B16_100%)]" />
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_50%_20%,#102B4C_0%,#071426_55%,#040B16_100%)]" />
+
+        {/* Gentle GPU-Composited Aurora Glow */}
         <div
-          className="animate-aurora absolute -top-24 left-[10%] h-[380px] w-[80vw] rounded-full blur-3xl"
+          className="animate-aurora absolute -top-24 left-[10%] h-[360px] w-[80vw] rounded-full blur-3xl"
           style={{
             background:
-              'linear-gradient(120deg, rgba(168,221,245,0.2) 0%, rgba(20,83,45,0.18) 48%, rgba(233,210,154,0.16) 100%)',
+              'linear-gradient(120deg, rgba(168,221,245,0.18) 0%, rgba(16,43,76,0.25) 48%, rgba(233,210,154,0.15) 100%)',
           }}
         />
 
-        {/* Bright, Warm, Clearly Visible Santa with Soft Golden Rim Glow */}
+        {/* Soft Golden Light Bloom Behind Main Content */}
+        <div
+          className="absolute left-1/2 top-[52%] h-[420px] w-[420px] sm:h-[520px] sm:w-[520px] -translate-x-1/2 -translate-y-1/2 lg:left-[68%] rounded-full blur-3xl opacity-85"
+          style={{
+            background:
+              'radial-gradient(circle, rgba(233,210,154,0.16) 0%, rgba(168,221,245,0.06) 46%, transparent 72%)',
+          }}
+        />
+
+        {/* Existing Santa Artwork Framed Beside Main Content */}
         <div className="absolute inset-y-0 left-0 w-full lg:w-[56vw] flex items-end justify-center lg:justify-start pointer-events-none">
-          {/* Warm Golden Rim Halo Behind Santa */}
           <div
-            className="absolute left-[6%] bottom-[8%] h-[62vh] w-[78%] max-w-[540px] rounded-full blur-3xl"
+            className="absolute left-[6%] bottom-[8%] h-[60vh] w-[76%] max-w-[520px] rounded-full blur-3xl"
             style={{
               background:
-                'radial-gradient(circle, rgba(233,210,154,0.3) 0%, rgba(255,224,148,0.14) 45%, transparent 72%)',
+                'radial-gradient(circle, rgba(233,210,154,0.26) 0%, rgba(233,210,154,0.1) 45%, transparent 72%)',
             }}
           />
 
-          {/* Bright Santa Portrait Framed Beside/Behind the Gift Box */}
           <div className="relative h-[68vh] sm:h-[78vh] lg:h-[88vh] w-full max-w-[660px] opacity-95">
             <ReferenceArtworkSlice
               region={showOpeningSanta ? 'santa_opening_box' : 'hero_santa_box'}
               alt="Joyful Santa Claus smiling warmly in the snowy Christmas village"
-              className="h-full w-full object-cover object-top brightness-110 contrast-105 drop-shadow-[0_0_32px_rgba(233,210,154,0.32)]"
+              className="h-full w-full object-cover object-top brightness-105 contrast-105 drop-shadow-[0_0_28px_rgba(233,210,154,0.28)]"
             />
-            {/* Gentle edge-only feathering into obsidian-midnight sky */}
-            <div className="absolute inset-0 bg-gradient-to-r from-[#040B16]/45 via-transparent to-[#040B16]" />
-            <div className="absolute inset-0 bg-gradient-to-t from-[#040B16] via-transparent to-[#040B16]/50" />
-            <div className="lg:hidden absolute inset-0 bg-[#040B16]/48" />
+            <div className="absolute inset-0 bg-gradient-to-r from-[#071426]/45 via-transparent to-[#071426]" />
+            <div className="absolute inset-0 bg-gradient-to-t from-[#071426] via-transparent to-[#071426]/55" />
+            <div className="lg:hidden absolute inset-0 bg-[#071426]/55" />
           </div>
         </div>
+
+        {/* Rich Atmospheric Perimeter Vignette */}
+        <div
+          className="absolute inset-0"
+          style={{
+            background:
+              'radial-gradient(ellipse at 50% 48%, transparent 38%, rgba(4, 10, 20, 0.72) 100%)',
+          }}
+        />
       </div>
 
-      <SnowfallCanvas density={85} withGoldSparkles className="fixed z-10" />
+      {/* Smooth Lightweight Snowfall */}
+      <SnowfallCanvas density={64} withGoldSparkles className="z-10" />
+
+      {/* GPU-Only Cinematic Dimming Scrim During Gift Opening Sequence */}
+      <motion.div
+        aria-hidden="true"
+        initial={false}
+        animate={{ opacity: isSequenceActive ? 0.68 : 0 }}
+        transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
+        className="pointer-events-none fixed inset-0 z-[15] bg-[#030914]"
+      />
 
       {/* Festive Evergreen Garland & Fairy Lights */}
       <FestiveGarland className="relative z-30 shrink-0" />
 
-      {/* Top Navigation */}
-      <header className="relative z-30 mx-auto flex w-full max-w-6xl items-center justify-between gap-4 px-5 py-4 sm:px-8 sm:py-5">
+      {/* Single Clean Header (Victoria Smith logo + name ONCE here only) */}
+      <header className="relative z-30 mx-auto flex w-full max-w-6xl items-center justify-between gap-2 sm:gap-6 px-4 py-3 sm:px-8 sm:py-5">
         <Link
           to="/"
-          className="whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E9D29A] rounded-lg"
+          className="inline-flex min-h-[44px] items-center whitespace-nowrap shrink-0 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E9D29A]"
         >
           <VictoriaCrownLogo />
         </Link>
 
-        <div className="flex items-center gap-3 shrink-0">
+        <div className="flex items-center gap-2 shrink-0">
           <MusicControl isPlaying={musicOn} onToggle={setMusicOn} />
         </div>
       </header>
 
       {/* Main Content */}
-      <main className="relative z-20 mx-auto flex w-full max-w-5xl flex-1 flex-col items-center justify-center lg:items-end px-5 py-7 sm:px-8">
+      <main className="relative z-20 mx-auto flex w-full max-w-5xl flex-1 flex-col items-center justify-center lg:items-end px-4 py-4 sm:px-8 sm:py-6">
         {loading && (
-          <div className="flex w-full flex-col items-center justify-center gap-4 py-16 text-center">
-            <div className="h-12 w-12 animate-spin rounded-full border-2 border-[#E9D29A]/20 border-t-[#E9D29A]" />
-            <p className="text-sm tracking-wide text-[#D7E3F0]">
+          <div className="flex w-full flex-col items-center justify-center gap-4 py-14 text-center">
+            <div className="h-11 w-11 animate-spin rounded-full border-2 border-[#E9D29A]/25 border-t-[#E9D29A]" />
+            <p className="text-sm tracking-wide text-[#C9D8E8]">
               Unsealing your private holiday invitation...
             </p>
           </div>
@@ -316,173 +335,207 @@ export const GiftClaimPage: React.FC = () => {
         {/* STATE: REWARD REVEAL (Just Claimed!) */}
         {!loading && claimedReward && phase === 'reveal' && (
           <motion.section
-            initial={{ opacity: 0, y: 24, scale: 0.965 }}
+            initial={{ opacity: 0, y: 28, scale: 0.96 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
-            transition={{ duration: 0.72, ease: [0.22, 1, 0.36, 1] }}
+            transition={{ duration: 0.75, ease: [0.22, 1, 0.36, 1] }}
             aria-live="polite"
-            className="relative w-full max-w-lg rounded-3xl border border-[#E9D29A]/50 bg-gradient-to-b from-[#0E2442]/96 via-[#08162B]/98 to-[#040B16]/99 p-6 sm:p-9 text-center shadow-[inset_0_1px_0_rgba(255,248,225,0.16),0_28px_85px_rgba(2,6,14,0.8),0_0_55px_rgba(233,210,154,0.16)] backdrop-blur-xl"
+            className="glass-navy-card relative w-full max-w-lg overflow-hidden rounded-3xl p-6 sm:p-8 text-center"
           >
-            <div className="pointer-events-none absolute inset-3 rounded-2xl border border-[#E9D29A]/18" aria-hidden="true" />
+            {/* One-Shot Soft Champagne-Gold Shimmer Sweep on Reveal */}
+            <motion.div
+              aria-hidden="true"
+              initial={{ x: '-130%', opacity: 0 }}
+              animate={{ x: '160%', opacity: [0, 0.52, 0] }}
+              transition={{ duration: 1.25, delay: 0.15, ease: [0.22, 1, 0.36, 1] }}
+              style={{
+                willChange: 'transform, opacity',
+                background:
+                  'linear-gradient(108deg, transparent 22%, rgba(233, 210, 154, 0.22) 45%, rgba(255, 250, 230, 0.36) 50%, rgba(233, 210, 154, 0.18) 55%, transparent 78%)',
+              }}
+              className="pointer-events-none absolute inset-y-0 -left-1/2 z-20 w-[120%] skew-x-[-16deg]"
+            />
 
             <div className="relative z-10 flex flex-col items-center">
-              <div className="mb-4 flex items-center gap-3">
-                <ChristmasTreeMotif className="h-8 w-6 opacity-90" />
-                <VictoriaCrownLogo centered compact />
-                <ChristmasTreeMotif className="h-8 w-6 opacity-90" />
-              </div>
-
-              <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-[0.12em] bg-gradient-to-b from-[#FFF9E6] via-[#ECD396] to-[#C29644] bg-clip-text text-transparent drop-shadow-[0_4px_16px_rgba(233,210,154,0.28)]">
+              <h1 className="font-display text-2xl sm:text-[2rem] font-bold tracking-[0.11em] bg-gradient-to-b from-[#FFFDF7] via-[#E9D29A] to-[#C8A152] bg-clip-text text-transparent drop-shadow-[0_4px_18px_rgba(233,210,154,0.28)]">
                 CONGRATULATIONS!
               </h1>
 
-              <h2 className="mt-2 font-display text-xs sm:text-sm font-bold tracking-[0.2em] text-[#BEE6FA] text-balance">
+              <h2 className="mt-2 font-display text-xs sm:text-sm font-semibold tracking-[0.2em] text-[#A8DDF5] text-balance">
                 YOUR CHRISTMAS SURPRISE HAS ARRIVED!
               </h2>
 
-              <p className="mt-2.5 text-sm sm:text-base text-[#F8FCFF]/95">
-                Santa has thoughtfully prepared a bespoke holiday reward especially for you.
-              </p>
-
-              <div className="my-6 flex items-center justify-center">
-                <RewardArtBadge imageKey={claimedReward.reward.imageKey} size="lg" />
+              {/* Reward Visual with Gentle Ambient Golden Entry Glow */}
+              <div className="relative my-5 sm:my-6 flex items-center justify-center">
+                <motion.div
+                  aria-hidden="true"
+                  initial={{ opacity: 0.2, scale: 0.88 }}
+                  animate={{ opacity: [0.35, 0.7, 0.45], scale: [0.94, 1.06, 1] }}
+                  transition={{ duration: 2.2, ease: [0.22, 1, 0.36, 1] }}
+                  style={{
+                    willChange: 'transform, opacity',
+                    background:
+                      'radial-gradient(circle, rgba(233,210,154,0.34) 0%, rgba(168,221,245,0.12) 48%, transparent 74%)',
+                  }}
+                  className="pointer-events-none absolute -inset-7 rounded-full"
+                />
+                <div className="relative z-10">
+                  <RewardArtBadge
+                    imageKey={claimedReward.reward.imageKey}
+                    size="lg"
+                  />
+                </div>
               </div>
 
-              <div className="w-full rounded-2xl border border-[#E9D29A]/45 bg-gradient-to-b from-[#0B1D36]/95 to-[#040B16]/98 px-5 py-5 shadow-[inset_0_1px_0_rgba(255,246,214,0.08)]">
-                <h3 className="font-display text-xl sm:text-2xl font-bold tracking-wide text-[#F6E6BE] text-balance">
-                  {claimedReward.reward.title}
-                </h3>
-                <p className="mt-2 text-sm leading-relaxed text-[#D7E3F0]/90">
-                  {claimedReward.reward.description}
+              {/* Unified Reward Typography Directly Inside Glass Card (No Nested Boxes) */}
+              <h3 className="font-display text-2xl sm:text-[1.75rem] leading-snug font-bold tracking-[0.03em] bg-gradient-to-b from-[#FFF8E6] via-[#E9D29A] to-[#D1AA58] bg-clip-text text-transparent text-balance">
+                {claimedReward.reward.title}
+              </h3>
+
+              <p className="mt-2.5 max-w-md text-sm sm:text-base leading-relaxed text-[#C9D8E8]">
+                {claimedReward.reward.description}
+              </p>
+
+              {/* Elegant Gold Check Seal + Human-Friendly Local Claim Time */}
+              <div className="mt-5 flex flex-col items-center gap-1.5">
+                <div className="inline-flex items-center gap-2 text-xs sm:text-sm font-semibold tracking-[0.08em] text-[#E9D29A]">
+                  <span
+                    className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-gradient-to-b from-[#FFF3CE] via-[#E9D29A] to-[#B88B36] text-[#071426] shadow-[0_0_14px_rgba(233,210,154,0.5)]"
+                    aria-hidden="true"
+                  >
+                    <Check className="h-3.5 w-3.5 stroke-[2.8]" />
+                  </span>
+                  <span>Claim Confirmed</span>
+                </div>
+                <p className="text-xs sm:text-sm text-[#A8DDF5]/90">
+                  {formatCustomerLocalDateTime(claimedReward.claimedAt)}
                 </p>
               </div>
 
-              <div className="mt-4 flex flex-wrap items-center justify-center gap-2 text-xs text-[#BEE6FA]">
-                <CheckCircle2 className="h-4 w-4 text-[#E9D29A]" aria-hidden="true" />
-                <span>Claim Confirmed</span>
-                <span aria-hidden="true">·</span>
-                <span className="font-mono-tabular">
-                  {formatCustomerLocalDateTime(claimedReward.claimedAt)}
-                </span>
-              </div>
+              <div
+                className="my-5 h-px w-full bg-gradient-to-r from-transparent via-[#E9D29A]/25 to-transparent"
+                aria-hidden="true"
+              />
 
-              <div className="mt-5 w-full rounded-2xl border border-[#E9D29A]/35 bg-gradient-to-b from-[#0A1B33]/92 to-[#040B16]/96 px-4 py-4 shadow-[inset_0_1px_0_rgba(255,246,214,0.1)]">
-                <h4 className="font-display text-xs sm:text-sm font-bold tracking-[0.08em] text-[#F6E6BE]">
-                  Claim your reward on our official page
-                </h4>
-                <div className="mt-3 flex flex-col gap-2.5">
-                  <a
-                    href="https://www.facebook.com/Victoriasmithofficial07"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="group flex w-full items-center justify-between gap-3 rounded-xl border border-[#E9D29A]/45 bg-gradient-to-r from-[#0F2A54]/95 via-[#184486]/90 to-[#0D2345]/95 px-4 py-3 text-left text-xs sm:text-sm font-semibold text-[#FFF8E4] shadow-[inset_0_1px_0_rgba(255,255,255,0.14),0_6px_18px_rgba(4,11,22,0.45)] transition-all duration-300 hover:border-[#E9D29A]/85 hover:brightness-110 active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E9D29A]"
-                  >
-                    <span className="flex items-center gap-2.5 min-w-0">
-                      <span
-                        className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-[#E9D29A]/45 bg-[#1877F2] text-white shadow-sm"
-                        aria-hidden="true"
-                      >
-                        <svg className="h-4 w-4 fill-current" viewBox="0 0 24 24">
-                          <path d="M13.5 22v-8h2.7l.4-3h-3.1V9.1c0-.9.3-1.5 1.5-1.5h1.7V4.9c-.3 0-1.3-.1-2.5-.1-2.5 0-4.1 1.5-4.1 4.2V11H7.5v3h2.6v8h3.4z" />
-                        </svg>
-                      </span>
-                      <span className="truncate tracking-wide">Victoriasmithofficial07</span>
-                    </span>
-                    <ExternalLink
-                      className="h-4 w-4 shrink-0 text-[#E9D29A] transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
-                      aria-hidden="true"
-                    />
-                  </a>
+              {/* Single Official Messenger Contact CTA (Only on CONGRATULATIONS reveal) */}
+              <div className="w-full">
+                <p className="text-xs sm:text-sm tracking-[0.02em] text-[#C9D8E8]">
+                  To receive your reward, message us:
+                </p>
 
-                  <a
-                    href="https://www.facebook.com/Victoriasmithofficial77"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="group flex w-full items-center justify-between gap-3 rounded-xl border border-[#E9D29A]/45 bg-gradient-to-r from-[#0F2A54]/95 via-[#184486]/90 to-[#0D2345]/95 px-4 py-3 text-left text-xs sm:text-sm font-semibold text-[#FFF8E4] shadow-[inset_0_1px_0_rgba(255,255,255,0.14),0_6px_18px_rgba(4,11,22,0.45)] transition-all duration-300 hover:border-[#E9D29A]/85 hover:brightness-110 active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E9D29A]"
-                  >
-                    <span className="flex items-center gap-2.5 min-w-0">
-                      <span
-                        className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-[#E9D29A]/45 bg-[#1877F2] text-white shadow-sm"
-                        aria-hidden="true"
-                      >
-                        <svg className="h-4 w-4 fill-current" viewBox="0 0 24 24">
-                          <path d="M13.5 22v-8h2.7l.4-3h-3.1V9.1c0-.9.3-1.5 1.5-1.5h1.7V4.9c-.3 0-1.3-.1-2.5-.1-2.5 0-4.1 1.5-4.1 4.2V11H7.5v3h2.6v8h3.4z" />
-                        </svg>
-                      </span>
-                      <span className="truncate tracking-wide">Victoriasmithofficial77</span>
-                    </span>
-                    <ExternalLink
-                      className="h-4 w-4 shrink-0 text-[#E9D29A] transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
-                      aria-hidden="true"
-                    />
-                  </a>
-                </div>
-              </div>
-
-              <p className="mt-4 text-sm text-[#C9D8E8]/90">
-                Wishing you a luminous, joyful, and unforgettable Christmas.
-              </p>
-
-              {acknowledged ? (
-                <div className="mt-6 flex flex-col items-center gap-3 w-full">
-                  <p className="text-xs leading-relaxed text-[#E9D29A]/95">
-                    Your holiday keepsake is securely recorded. You may revisit this private invitation anytime to admire your reward.
-                  </p>
-                  <button
-                    type="button"
-                    onClick={() => navigate('/')}
-                    className="inline-flex items-center justify-center gap-2 rounded-full border border-[#E9D29A]/35 bg-[#0C203C] px-6 py-3 text-sm font-semibold text-[#F8FCFF] hover:border-[#E9D29A]/65 transition-all duration-300 cursor-pointer"
-                  >
-                    <Home className="h-4 w-4 text-[#E9D29A]" aria-hidden="true" />
-                    Return to Wonderland
-                  </button>
-                </div>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => setAcknowledged(true)}
-                  className="mt-6 inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-full border border-[#FFF8E4]/75 bg-gradient-to-b from-[#FFF5D8] via-[#E9CF92] to-[#BA8F3E] px-8 py-3.5 text-sm font-bold tracking-[0.12em] text-[#040B16] shadow-[inset_0_1px_0_rgba(255,255,255,0.75),0_12px_34px_rgba(233,210,154,0.34)] transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:scale-[1.02] hover:brightness-105 cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FFF8E3]"
+                <motion.a
+                  href="https://m.me/Victoriasmithofficial77"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  whileHover={{ scale: 1.02 }}
+                  whileTap={{ scale: 0.97 }}
+                  className="group mt-3 flex min-h-[54px] w-full items-center justify-between gap-3 rounded-full border border-[#FFFDF5]/70 bg-gradient-to-b from-[#FBF0CC] via-[#E9D29A] to-[#C2973E] px-5 py-3 text-xs sm:text-sm font-bold tracking-[0.08em] text-[#071426] shadow-[inset_0_1px_0_rgba(255,255,255,0.8),0_14px_36px_rgba(233,210,154,0.34),0_6px_18px_rgba(4,10,20,0.45)] transition-all duration-200 hover:brightness-105 hover:shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_18px_42px_rgba(233,210,154,0.46)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E9D29A]"
                 >
-                  WONDERFUL, THANK YOU
-                </button>
-              )}
+                  <span
+                    className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gradient-to-tr from-[#006AFF] to-[#00B2FF] text-white shadow-[0_2px_8px_rgba(0,106,255,0.4)]"
+                    aria-hidden="true"
+                  >
+                    <svg className="h-4 w-4 fill-current" viewBox="0 0 24 24">
+                      <path d="M12 2C6.36 2 2 6.13 2 11.7c0 2.91 1.19 5.42 3.14 7.17.16.15.26.35.27.57l.05 1.78c.02.57.61.94 1.13.71l1.98-.88c.17-.08.36-.09.54-.04.92.25 1.89.39 2.89.39 5.64 0 10-4.13 10-9.7C22 6.13 17.64 2 12 2zm5.89 7.46l-2.94 4.66c-.46.73-1.45.92-2.14.4l-2.34-1.76a.6.6 0 00-.72 0l-3.16 2.4c-.42.32-.97-.18-.69-.63l2.94-4.66c.46-.73 1.45-.92 2.14-.4l2.34 1.76a.6.6 0 00.72 0l3.16-2.4c.42-.32.97.18.69.63z" />
+                    </svg>
+                  </span>
+                  <span className="truncate">CONTACT VICTORIA SMITH</span>
+                  <ExternalLink
+                    className="h-4 w-4 shrink-0 text-[#071426]/80 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+                    aria-hidden="true"
+                  />
+                </motion.a>
+              </div>
+
+              {/* Premium "Wonderful, Thank You" Button with Clear Tap Feedback */}
+              <div className="mt-4 w-full">
+                <AnimatePresence mode="wait">
+                  {acknowledged ? (
+                    <motion.div
+                      key="acknowledged-state"
+                      initial={{ opacity: 0, y: 6, scale: 0.98 }}
+                      animate={{ opacity: 1, y: 0, scale: 1 }}
+                      transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
+                      className="flex flex-col items-center gap-3 w-full pt-1"
+                    >
+                      <div className="inline-flex items-center gap-2 text-xs sm:text-sm font-medium text-[#E9D29A]">
+                        <Sparkles className="h-4 w-4 shrink-0" aria-hidden="true" />
+                        <span>Thank you! Your Christmas keepsake is safely recorded.</span>
+                      </div>
+                      <motion.button
+                        type="button"
+                        onClick={() => navigate('/')}
+                        whileHover={{ scale: 1.02 }}
+                        whileTap={{ scale: 0.96 }}
+                        className="inline-flex min-h-[48px] w-full sm:w-auto items-center justify-center gap-2 rounded-full border border-[#E9D29A]/45 bg-[#102B4C]/70 px-7 py-3 text-sm font-semibold tracking-[0.04em] text-[#F8FCFF] backdrop-blur-md shadow-[inset_0_1px_0_rgba(233,210,154,0.18),0_8px_24px_rgba(4,10,20,0.45)] transition-all duration-200 hover:border-[#E9D29A]/80 hover:shadow-[0_0_24px_rgba(233,210,154,0.22)] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E9D29A]"
+                      >
+                        <Home className="h-4 w-4 text-[#E9D29A]" aria-hidden="true" />
+                        Return to Wonderland
+                      </motion.button>
+                    </motion.div>
+                  ) : (
+                    <motion.button
+                      key="wonderful-button"
+                      type="button"
+                      onClick={() => setAcknowledged(true)}
+                      whileHover={{ scale: 1.02 }}
+                      whileTap={{ scale: 0.96 }}
+                      className="inline-flex min-h-[50px] w-full items-center justify-center gap-2 rounded-full border border-[#E9D29A]/55 bg-gradient-to-r from-[#E9D29A]/20 via-[#F8E7B9]/28 to-[#C8A152]/20 px-7 py-3 text-xs sm:text-sm font-semibold tracking-[0.14em] text-[#F9EDC8] backdrop-blur-md shadow-[inset_0_1px_0_rgba(255,250,230,0.22),0_10px_28px_rgba(4,10,20,0.4)] transition-all duration-200 hover:border-[#E9D29A]/90 hover:from-[#E9D29A]/30 hover:via-[#F8E7B9]/36 hover:to-[#C8A152]/30 hover:shadow-[0_0_28px_rgba(233,210,154,0.28)] cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E9D29A]"
+                    >
+                      <Check className="h-4 w-4 text-[#E9D29A]" aria-hidden="true" />
+                      WONDERFUL, THANK YOU
+                    </motion.button>
+                  )}
+                </AnimatePresence>
+              </div>
             </div>
           </motion.section>
         )}
 
-        {/* STATE: VALID UNCLAIMED (Interactive 4-Step Layered Box Opening) */}
+        {/* STATE: VALID UNCLAIMED (Direct Gift Box Page + Name Gate Above Button) */}
         {!loading && validation?.status === 'valid_unclaimed' && !claimedReward && (
           <div className="flex w-full lg:w-[58%] flex-col items-center text-center">
-            <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-[#E9D29A]/45 bg-gradient-to-r from-[#6D1318]/80 via-[#040B16]/85 to-[#0E3F24]/80 px-4 py-1 text-xs font-medium tracking-[0.08em] text-[#FFF4D6] backdrop-blur-md shadow-[inset_0_1px_0_rgba(255,246,214,0.18)]">
-              <Sparkles className="h-3.5 w-3.5 text-[#E9D29A]" aria-hidden="true" />
-              <span>{validation.campaign?.name || 'Victoria Smith Holiday Gift'}</span>
-              {validation.link.customerName && (
-                <>
-                  <span aria-hidden="true">·</span>
-                  <span className="text-[#E9D29A]">For {validation.link.customerName}</span>
-                </>
-              )}
-            </div>
+            <motion.div
+              animate={{ opacity: isSequenceActive ? 0.2 : 1 }}
+              transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+              className="flex flex-col items-center"
+            >
+              <p className="mb-2 text-[11px] sm:text-xs font-semibold uppercase tracking-[0.2em] text-[#A8DDF5]/90">
+                {validation.campaign?.name || 'Holiday Gift Invitation'}
+                {validation.link.customerName ? ` · For ${validation.link.customerName}` : ''}
+              </p>
 
-            <div className="flex items-center justify-center gap-3">
-              <ChristmasTreeMotif className="hidden sm:block h-8 w-6 opacity-90" />
-              <h1 className="font-display text-3xl sm:text-4xl font-bold tracking-[0.03em] bg-gradient-to-b from-[#FFFFFF] via-[#FFF4D6] to-[#DFBC71] bg-clip-text text-transparent drop-shadow-[0_6px_24px_rgba(4,11,22,0.9)] text-balance">
+              <h1 className="font-display text-3xl sm:text-4xl font-bold tracking-[0.03em] bg-gradient-to-b from-[#F8FCFF] via-[#E9D29A] to-[#C8A152] bg-clip-text text-transparent drop-shadow-[0_6px_24px_rgba(7,20,38,0.9)] text-balance">
                 Santa&apos;s Mystery Gift Box
               </h1>
-              <ChristmasTreeMotif className="hidden sm:block h-8 w-6 opacity-90" />
-            </div>
-            <p className="mt-2.5 max-w-md text-sm sm:text-base leading-relaxed text-[#E3EDF7]/90 drop-shadow-[0_2px_12px_rgba(4,11,22,0.95)]">
-              A bespoke Christmas surprise awaits inside, curated with warmest wishes.
-            </p>
 
-            {/* Rich Layered Glowing Crimson & Silver Gift Box */}
-            <div className="relative my-3 h-[310px] w-full max-w-[390px] sm:h-[360px]">
+              <p className="mt-2 max-w-md text-sm sm:text-base leading-relaxed text-[#C9D8E8] drop-shadow-[0_2px_10px_rgba(7,20,38,0.9)]">
+                A bespoke Christmas surprise awaits inside, curated with warmest wishes.
+              </p>
+            </motion.div>
+
+            {/* Realistic 3D Deep Red Velvet & Champagne Gold Gift Box with Gentle Camera Zoom */}
+            <motion.div
+              animate={{
+                scale:
+                  phase === 'tap'
+                    ? 1.06
+                    : phase === 'anticipation'
+                    ? 1.11
+                    : phase === 'burst'
+                    ? 1.15
+                    : 1,
+              }}
+              transition={{ duration: 0.72, ease: [0.22, 1, 0.36, 1] }}
+              style={{ willChange: 'transform' }}
+              className="relative my-2 h-[240px] w-full max-w-[330px] sm:my-3 sm:h-[320px] sm:max-w-[380px]"
+            >
               <MysteryGiftBox3D
                 phase={phase}
                 onTap={handleBoxTap}
                 interactive={!isOpening && Boolean(customerNameInput.trim())}
                 className="h-full w-full"
               />
-            </div>
+            </motion.div>
 
             <AnimatePresence mode="wait">
               {phase === 'idle' ? (
@@ -495,13 +548,13 @@ export const GiftClaimPage: React.FC = () => {
                   initial={{ opacity: 0, y: 8 }}
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0 }}
-                  transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+                  transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
                   className="flex w-full max-w-sm flex-col items-center gap-3"
                 >
                   {errorMessage && (
                     <p
                       role="alert"
-                      className="w-full rounded-xl border border-rose-400/40 bg-[#450A0A]/85 px-4 py-2 text-xs text-rose-100"
+                      className="w-full rounded-xl border border-rose-400/40 bg-[#450A0A]/85 px-4 py-2.5 text-xs text-rose-100 backdrop-blur-md"
                     >
                       {errorMessage}
                     </p>
@@ -510,7 +563,7 @@ export const GiftClaimPage: React.FC = () => {
                   <div className="w-full text-left">
                     <label
                       htmlFor="gift-customer-name"
-                      className="block font-display text-xs font-bold tracking-[0.12em] text-[#F6E6BE] mb-1.5"
+                      className="block font-display text-xs font-semibold tracking-[0.12em] text-[#E9D29A] mb-1.5"
                     >
                       Enter your name
                     </label>
@@ -522,23 +575,25 @@ export const GiftClaimPage: React.FC = () => {
                       onChange={(e) => setCustomerNameInput(e.target.value)}
                       placeholder="Your name"
                       autoComplete="name"
-                      className="w-full rounded-xl border border-[#E9D29A]/40 bg-[#040B16]/90 px-4 py-3 text-sm text-[#F8FCFF] placeholder:text-[#C9D8E8]/45 shadow-[inset_0_1px_0_rgba(255,248,225,0.08)] focus:border-[#E9D29A] focus:ring-1 focus:ring-[#E9D29A]/40 focus:outline-none transition-all duration-200"
+                      className="min-h-[48px] w-full rounded-xl border border-[#E9D29A]/30 bg-[#071426]/78 px-4 py-3 text-sm text-[#F8FCFF] placeholder:text-[#C9D8E8]/50 backdrop-blur-md shadow-[inset_0_1px_0_rgba(233,210,154,0.14),0_8px_24px_rgba(4,10,20,0.45)] focus:border-[#E9D29A] focus:ring-1 focus:ring-[#E9D29A]/40 focus:outline-none transition-all duration-200"
                     />
                   </div>
 
                   <button
                     type="submit"
                     disabled={isOpening || !customerNameInput.trim()}
-                    className="inline-flex w-full items-center justify-center gap-2.5 rounded-full border border-[#FFF8E4]/75 bg-gradient-to-b from-[#FFF5D8] via-[#E9CF92] to-[#BA8F3E] px-8 py-4 text-sm sm:text-base font-bold tracking-[0.08em] text-[#040B16] shadow-[inset_0_1px_0_rgba(255,255,255,0.75),0_14px_38px_rgba(233,210,154,0.42),0_4px_16px_rgba(127,29,29,0.24)] transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:scale-[1.025] hover:brightness-105 active:scale-[0.985] cursor-pointer whitespace-nowrap disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FFF8E3]"
+                    className="inline-flex min-h-[52px] w-full items-center justify-center gap-2.5 rounded-full border border-[#F8FCFF]/65 bg-gradient-to-b from-[#F9EDC8] via-[#E9D29A] to-[#C49A45] px-7 py-3.5 text-sm sm:text-base font-bold tracking-[0.08em] text-[#071426] shadow-[inset_0_1px_0_rgba(255,255,255,0.75),0_14px_38px_rgba(233,210,154,0.36),0_6px_18px_rgba(7,20,38,0.5)] transition-all duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] hover:scale-[1.02] hover:brightness-105 active:scale-[0.97] cursor-pointer whitespace-nowrap disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E9D29A]"
                   >
-                    <Gift className="h-5 w-5 text-[#6F1418]" aria-hidden="true" />
+                    <Gift className="h-5 w-5 text-[#071426]" aria-hidden="true" />
                     TAP TO OPEN YOUR GIFT
                   </button>
-                  <p className="text-xs sm:text-sm tracking-[0.01em] text-[#F8FCFF]/85 drop-shadow">
+
+                  <p className="text-xs sm:text-sm tracking-[0.01em] text-[#C9D8E8]/90">
                     Tap the enchanted gift box to discover your festive treasure.
                   </p>
+
                   {(validation.campaign?.expiresAt || validation.link.expiresAt) && (
-                    <p className="text-[11px] font-mono-tabular text-[#A8DDF5]/80 drop-shadow">
+                    <p className="text-xs text-[#A8DDF5]/85">
                       Valid until{' '}
                       {formatCustomerLocalDateTime(
                         validation.campaign?.expiresAt || validation.link.expiresAt
@@ -552,10 +607,10 @@ export const GiftClaimPage: React.FC = () => {
                   initial={{ opacity: 0 }}
                   animate={{ opacity: 1 }}
                   transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
-                  className="font-display text-sm sm:text-base tracking-[0.18em] text-[#F6E6BE] drop-shadow-[0_2px_12px_rgba(0,0,0,0.85)]"
+                  className="font-display text-sm sm:text-base tracking-[0.18em] text-[#E9D29A] drop-shadow-[0_2px_12px_rgba(0,0,0,0.85)]"
                 >
                   {phase === 'tap' && 'AWAKENING THE HOLIDAY MAGIC...'}
-                  {phase === 'anticipation' && 'UNFASTENING THE SILVER RIBBON...'}
+                  {phase === 'anticipation' && 'UNFASTENING THE GOLDEN RIBBON...'}
                   {phase === 'burst' && 'YOUR CHRISTMAS TREASURE IS EMERGING!'}
                 </motion.p>
               )}
@@ -566,53 +621,55 @@ export const GiftClaimPage: React.FC = () => {
         {/* STATE: ALREADY CLAIMED */}
         {!loading && !claimedReward && validation?.status === 'already_claimed' && (
           <motion.section
-            initial={{ opacity: 0, y: 18 }}
+            initial={{ opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1] }}
-            className="relative w-full max-w-lg rounded-3xl border border-[#E9D29A]/45 bg-gradient-to-b from-[#0E2442]/95 via-[#08162B]/98 to-[#040B16]/99 p-6 sm:p-9 text-center backdrop-blur-xl shadow-[inset_0_1px_0_rgba(255,248,225,0.12),0_26px_80px_rgba(2,6,14,0.78)]"
+            transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
+            className="glass-navy-card relative w-full max-w-lg rounded-3xl p-6 sm:p-8 text-center"
           >
-            <div className="pointer-events-none absolute inset-3 rounded-2xl border border-[#E9D29A]/15" aria-hidden="true" />
-            <div className="relative z-10">
-              <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl border border-[#E9D29A]/40 bg-[#050E1C] text-[#E9D29A] shadow-[inset_0_1px_0_rgba(255,246,214,0.12)]">
-                <Gift className="h-7 w-7" aria-hidden="true" />
+            <div className="flex flex-col items-center">
+              <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-[#102B4C]/65 text-[#E9D29A] shadow-[0_0_24px_rgba(233,210,154,0.22)]">
+                <Gift className="h-6 w-6" aria-hidden="true" />
               </div>
 
-              <h1 className="font-display text-xl sm:text-2xl font-bold tracking-[0.06em] bg-gradient-to-b from-[#FFF9E6] via-[#ECD396] to-[#C29644] bg-clip-text text-transparent text-balance">
+              <h1 className="font-display text-xl sm:text-2xl font-bold tracking-[0.06em] bg-gradient-to-b from-[#F8FCFF] via-[#E9D29A] to-[#C8A152] bg-clip-text text-transparent text-balance">
                 OH NO! SANTA HAS ALREADY DELIVERED YOUR GIFT!
               </h1>
-              <p className="mt-2.5 text-sm sm:text-base text-[#D7E3F0]">
+              <p className="mt-2.5 text-sm sm:text-base text-[#C9D8E8] leading-relaxed">
                 This private Christmas invitation has already been unsealed and delivered. Merry Christmas!
               </p>
 
-              <div className="mt-6 rounded-2xl border border-[#E9D29A]/30 bg-gradient-to-b from-[#0B1D36]/90 to-[#040B16]/95 p-5 text-center shadow-[inset_0_1px_0_rgba(255,246,214,0.06)]">
-                <p className="font-display text-xs tracking-[0.18em] text-[#BEE6FA]">
-                  YOUR CHRISTMAS SURPRISE HAS ARRIVED!
-                </p>
+              <div
+                className="my-5 h-px w-full bg-gradient-to-r from-transparent via-[#E9D29A]/25 to-transparent"
+                aria-hidden="true"
+              />
 
-                <div className="my-4 flex justify-center">
-                  <RewardArtBadge imageKey={validation.rewardImageKey} size="lg" />
-                </div>
+              <p className="font-display text-xs tracking-[0.18em] text-[#A8DDF5]">
+                YOUR CHRISTMAS SURPRISE HAS ARRIVED!
+              </p>
 
-                <h2 className="font-display text-lg sm:text-xl font-bold tracking-wide text-[#F6E6BE]">
-                  {validation.rewardTitle}
-                </h2>
-                <p className="mt-1.5 text-xs sm:text-sm text-[#C9D8E8] leading-relaxed">
-                  {validation.rewardDescription}
-                </p>
-                {validation.link.customerName && (
-                  <p className="mt-3 text-xs sm:text-sm font-medium text-[#F6E6BE]">
-                    Claimed by {validation.link.customerName}
-                  </p>
-                )}
-                <p className="mt-2 text-xs font-mono-tabular text-[#A8DDF5]/90">
-                  Claimed on {formatCustomerLocalDateTime(validation.claimedAt)}
-                </p>
+              <div className="my-4 flex justify-center">
+                <RewardArtBadge imageKey={validation.rewardImageKey} size="lg" />
               </div>
 
-              <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+              <h2 className="font-display text-xl sm:text-2xl font-bold tracking-wide text-[#E9D29A] text-balance">
+                {validation.rewardTitle}
+              </h2>
+              <p className="mt-2 max-w-md text-xs sm:text-sm text-[#C9D8E8] leading-relaxed">
+                {validation.rewardDescription}
+              </p>
+              {validation.link.customerName && (
+                <p className="mt-3 text-xs sm:text-sm font-medium text-[#E9D29A]">
+                  Claimed by {validation.link.customerName}
+                </p>
+              )}
+              <p className="mt-1.5 text-xs sm:text-sm text-[#A8DDF5]/90">
+                Claimed on {formatCustomerLocalDateTime(validation.claimedAt)}
+              </p>
+
+              <div className="mt-6 flex w-full sm:w-auto flex-wrap items-center justify-center gap-3">
                 <Link
                   to="/"
-                  className="inline-flex items-center justify-center gap-2 rounded-full border border-[#FFF8E4]/75 bg-gradient-to-b from-[#FFF5D8] via-[#E9CF92] to-[#BA8F3E] px-7 py-3 text-sm font-bold tracking-[0.06em] text-[#040B16] shadow-[inset_0_1px_0_rgba(255,255,255,0.75),0_10px_28px_rgba(233,210,154,0.3)] transition-all duration-300 hover:scale-[1.02] hover:brightness-105"
+                  className="inline-flex min-h-[50px] w-full sm:w-auto items-center justify-center gap-2 rounded-full border border-[#FFFDF5]/70 bg-gradient-to-b from-[#F9EDC8] via-[#E9D29A] to-[#C49A45] px-7 py-3 text-sm font-bold tracking-[0.06em] text-[#071426] shadow-[inset_0_1px_0_rgba(255,255,255,0.75),0_10px_28px_rgba(233,210,154,0.28)] transition-all duration-200 hover:scale-[1.02] hover:brightness-105 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E9D29A]"
                 >
                   <Home className="h-4 w-4" aria-hidden="true" />
                   Return to Wonderland
@@ -625,13 +682,13 @@ export const GiftClaimPage: React.FC = () => {
         {/* STATE: EXPIRED */}
         {!loading && !claimedReward && validation?.status === 'expired' && (
           <motion.section
-            initial={{ opacity: 0, y: 18 }}
+            initial={{ opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1] }}
-            className="w-full max-w-md rounded-3xl border border-[#A8DDF5]/30 bg-gradient-to-b from-[#0E2442]/95 to-[#040B16]/98 p-7 sm:p-9 text-center backdrop-blur-xl shadow-[inset_0_1px_0_rgba(255,255,255,0.1),0_24px_75px_rgba(2,6,14,0.75)]"
+            transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
+            className="glass-navy-card w-full max-w-md rounded-3xl p-6 sm:p-8 text-center"
           >
-            <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl border border-[#A8DDF5]/35 bg-[#050E1C] text-[#A8DDF5]">
-              <Clock className="h-7 w-7" aria-hidden="true" />
+            <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-[#102B4C]/65 text-[#A8DDF5] shadow-[0_0_24px_rgba(168,221,245,0.2)]">
+              <Clock className="h-6 w-6" aria-hidden="true" />
             </div>
             <h1 className="font-display text-xl sm:text-2xl font-bold tracking-[0.04em] text-[#F8FCFF] text-balance">
               THIS CHRISTMAS GIFT LINK HAS EXPIRED.
@@ -640,13 +697,13 @@ export const GiftClaimPage: React.FC = () => {
               The magical window for this private holiday invitation has closed. Please reach out to Victoria Smith for a new seasonal invitation.
             </p>
             {validation.expiresAt && (
-              <p className="mt-2.5 text-xs font-mono-tabular text-[#A8DDF5]/90">
+              <p className="mt-2.5 text-xs sm:text-sm text-[#A8DDF5]/90">
                 Expired on {formatCustomerLocalDateTime(validation.expiresAt)}
               </p>
             )}
             <Link
               to="/"
-              className="mt-6 inline-flex items-center justify-center gap-2 rounded-full border border-[#FFF8E4]/75 bg-gradient-to-b from-[#FFF5D8] via-[#E9CF92] to-[#BA8F3E] px-7 py-3 text-sm font-bold tracking-[0.06em] text-[#040B16] shadow-[inset_0_1px_0_rgba(255,255,255,0.75),0_10px_28px_rgba(233,210,154,0.3)] transition-all duration-300 hover:scale-[1.02]"
+              className="mt-6 inline-flex min-h-[50px] w-full sm:w-auto items-center justify-center gap-2 rounded-full border border-[#FFFDF5]/70 bg-gradient-to-b from-[#F9EDC8] via-[#E9D29A] to-[#C49A45] px-7 py-3 text-sm font-bold tracking-[0.06em] text-[#071426] shadow-[inset_0_1px_0_rgba(255,255,255,0.75),0_10px_28px_rgba(233,210,154,0.28)] transition-all duration-200 hover:scale-[1.02] active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E9D29A]"
             >
               <Home className="h-4 w-4" aria-hidden="true" />
               Back to Homepage
@@ -657,15 +714,15 @@ export const GiftClaimPage: React.FC = () => {
         {/* STATE: CAMPAIGN PAUSED OR ENDED */}
         {!loading && !claimedReward && validation?.status === 'campaign_blocked' && (
           <motion.section
-            initial={{ opacity: 0, y: 18 }}
+            initial={{ opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1] }}
-            className="w-full max-w-md rounded-3xl border border-[#E9D29A]/40 bg-gradient-to-b from-[#0E2442]/95 to-[#040B16]/98 p-7 sm:p-9 text-center backdrop-blur-xl shadow-[inset_0_1px_0_rgba(255,248,225,0.12),0_24px_75px_rgba(2,6,14,0.75)]"
+            transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
+            className="glass-navy-card w-full max-w-md rounded-3xl p-6 sm:p-8 text-center"
           >
-            <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl border border-[#E9D29A]/40 bg-[#050E1C] text-[#E9D29A]">
-              <Lock className="h-7 w-7" aria-hidden="true" />
+            <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-[#102B4C]/65 text-[#E9D29A] shadow-[0_0_24px_rgba(233,210,154,0.2)]">
+              <Lock className="h-6 w-6" aria-hidden="true" />
             </div>
-            <h1 className="font-display text-xl sm:text-2xl font-bold tracking-[0.04em] text-[#F6E6BE] text-balance">
+            <h1 className="font-display text-xl sm:text-2xl font-bold tracking-[0.04em] text-[#E9D29A] text-balance">
               {validation.campaignStatus === 'paused'
                 ? 'THIS HOLIDAY CAMPAIGN IS PAUSED.'
                 : 'THIS HOLIDAY CAMPAIGN HAS ENDED.'}
@@ -675,7 +732,7 @@ export const GiftClaimPage: React.FC = () => {
             </p>
             <Link
               to="/"
-              className="mt-6 inline-flex items-center justify-center gap-2 rounded-full border border-[#E9D29A]/40 bg-[#071426] px-7 py-3 text-sm font-semibold text-[#F8FCFF] hover:border-[#E9D29A]/70 transition-colors"
+              className="mt-6 inline-flex min-h-[50px] w-full sm:w-auto items-center justify-center gap-2 rounded-full border border-[#E9D29A]/45 bg-[#102B4C]/65 px-7 py-3 text-sm font-semibold text-[#F8FCFF] backdrop-blur-md transition-all duration-200 hover:border-[#E9D29A]/80 hover:scale-[1.02] active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E9D29A]"
             >
               <Home className="h-4 w-4 text-[#E9D29A]" aria-hidden="true" />
               Back to Homepage
@@ -686,13 +743,13 @@ export const GiftClaimPage: React.FC = () => {
         {/* STATE: INVALID */}
         {!loading && !claimedReward && (!validation || validation.status === 'invalid') && (
           <motion.section
-            initial={{ opacity: 0, y: 18 }}
+            initial={{ opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1] }}
-            className="w-full max-w-md rounded-3xl border border-rose-400/35 bg-gradient-to-b from-[#0E2442]/95 to-[#040B16]/98 p-7 sm:p-9 text-center backdrop-blur-xl shadow-[inset_0_1px_0_rgba(255,255,255,0.08),0_24px_75px_rgba(2,6,14,0.75)]"
+            transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
+            className="glass-navy-card w-full max-w-md rounded-3xl p-6 sm:p-8 text-center"
           >
-            <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl border border-rose-400/35 bg-[#050E1C] text-rose-300">
-              <AlertCircle className="h-7 w-7" aria-hidden="true" />
+            <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-[#102B4C]/65 text-rose-300 shadow-[0_0_24px_rgba(251,113,133,0.18)]">
+              <AlertCircle className="h-6 w-6" aria-hidden="true" />
             </div>
             <h1 className="font-display text-xl sm:text-2xl font-bold tracking-[0.04em] text-[#F8FCFF] text-balance">
               THIS GIFT LINK IS NOT VALID.
@@ -702,7 +759,7 @@ export const GiftClaimPage: React.FC = () => {
             </p>
             <Link
               to="/"
-              className="mt-6 inline-flex items-center justify-center gap-2 rounded-full border border-[#FFF8E4]/75 bg-gradient-to-b from-[#FFF5D8] via-[#E9CF92] to-[#BA8F3E] px-7 py-3 text-sm font-bold tracking-[0.06em] text-[#040B16] shadow-[inset_0_1px_0_rgba(255,255,255,0.75),0_10px_28px_rgba(233,210,154,0.3)] transition-all duration-300 hover:scale-[1.02]"
+              className="mt-6 inline-flex min-h-[50px] w-full sm:w-auto items-center justify-center gap-2 rounded-full border border-[#FFFDF5]/70 bg-gradient-to-b from-[#F9EDC8] via-[#E9D29A] to-[#C49A45] px-7 py-3 text-sm font-bold tracking-[0.06em] text-[#071426] shadow-[inset_0_1px_0_rgba(255,255,255,0.75),0_10px_28px_rgba(233,210,154,0.28)] transition-all duration-200 hover:scale-[1.02] active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E9D29A]"
             >
               <Home className="h-4 w-4" aria-hidden="true" />
               Return to Homepage
