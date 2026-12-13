@@ -45,6 +45,7 @@ export interface ClaimRecord {
   id: string;
   linkId: string;
   giftLinkId: string;
+  claimCode?: string;
   rewardId: string;
   rewardTitle: string;
   rewardDescription: string;
@@ -52,13 +53,13 @@ export interface ClaimRecord {
   campaignId: string;
   campaignName: string;
   claimedAt: string;
+  fulfilled?: boolean;
 }
 
 export interface AdminSettings {
   brandName: string;
   campaignHeadline: string;
   defaultExpiryDays: number;
-  allowPublicDemoLinkOnHome: boolean;
 }
 
 export interface DashboardKPIs {

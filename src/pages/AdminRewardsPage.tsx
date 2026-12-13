@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Edit2, Plus, Sparkles, Trash2, X } from 'lucide-react';
 import { AdminLayout } from '../components/AdminLayout';
+import { AdminConfirmModal } from '../components/AdminConfirmModal';
 import { RewardArtBadge } from '../components/RewardArtBadge';
 import { giftDataService, isPermissionError } from '../services/giftDataService';
 import type { Reward } from '../types/christmas';
@@ -29,6 +30,9 @@ export const AdminRewardsPage: React.FC = () => {
   const [modalOpen, setModalOpen] = useState(false);
   const [form, setForm] = useState<RewardFormState>(DEFAULT_FORM);
   const [saving, setSaving] = useState(false);
+  const [pendingDeleteReward, setPendingDeleteReward] = useState<Reward | null>(null);
+  const [deletingReward, setDeletingReward] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
 
   const loadRewards = useCallback(async () => {
     setLoading(true);
@@ -104,14 +108,25 @@ export const AdminRewardsPage: React.FC = () => {
     }
   };
 
-  const handleDelete = async (id: string) => {
+  const handleConfirmDelete = async () => {
+    if (!pendingDeleteReward) return;
+    setDeletingReward(true);
+    setDeleteError(null);
     try {
-      await giftDataService.deleteReward(id);
+      await giftDataService.deleteReward(pendingDeleteReward.id);
+      setPendingDeleteReward(null);
       await loadRewards();
     } catch (err) {
       if (isPermissionError(err)) {
+        setPendingDeleteReward(null);
         setAuthError('You are not an authorized admin');
+      } else {
+        setDeleteError(
+          err instanceof Error ? err.message : 'Unable to delete this reward right now.'
+        );
       }
+    } finally {
+      setDeletingReward(false);
     }
   };
 
@@ -232,7 +247,10 @@ export const AdminRewardsPage: React.FC = () => {
                     </button>
                     <button
                       type="button"
-                      onClick={() => void handleDelete(reward.id)}
+                      onClick={() => {
+                        setDeleteError(null);
+                        setPendingDeleteReward(reward);
+                      }}
                       aria-label={`Delete ${reward.title}`}
                       className="inline-flex items-center justify-center rounded-lg border border-[#991B1B]/55 bg-[#6D1318]/35 p-1.5 text-rose-200 hover:bg-[#991B1B]/55 transition-colors cursor-pointer"
                     >
@@ -243,6 +261,9 @@ export const AdminRewardsPage: React.FC = () => {
               </div>
             );
           })}
+          <p className="pt-1 text-right text-[11px] text-[#C9D8E8]/65">
+            Showing latest 300
+          </p>
         </div>
       )}
 
@@ -342,6 +363,24 @@ export const AdminRewardsPage: React.FC = () => {
           </div>
         </div>
       )}
+
+      <AdminConfirmModal
+        open={Boolean(pendingDeleteReward)}
+        title="Delete Christmas Reward"
+        description={`Are you sure you want to delete "${
+          pendingDeleteReward?.title || 'this reward'
+        }"? Rewards referenced by existing gift links are protected and cannot be deleted.`}
+        confirmLabel="Delete Reward"
+        errorMessage={deleteError}
+        loading={deletingReward}
+        onConfirm={handleConfirmDelete}
+        onClose={() => {
+          if (!deletingReward) {
+            setPendingDeleteReward(null);
+            setDeleteError(null);
+          }
+        }}
+      />
     </AdminLayout>
   );
 };

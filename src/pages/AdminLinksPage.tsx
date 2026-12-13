@@ -10,12 +10,15 @@ import {
   Plus,
   Search,
   Trash2,
+  X,
 } from 'lucide-react';
 import { AdminLayout } from '../components/AdminLayout';
+import { AdminConfirmModal } from '../components/AdminConfirmModal';
 import { useAdminTimezone } from '../contexts/AdminTimezoneContext';
 import { giftDataService, isPermissionError } from '../services/giftDataService';
 import type { Campaign, GiftLink, Reward } from '../types/christmas';
 import { formatAdminTimestamp } from '../utils/dateTime';
+import { formatCsvCell } from '../utils/csv';
 
 type FilterStatus = 'all' | 'unclaimed' | 'claimed' | 'expired';
 
@@ -46,6 +49,10 @@ export const AdminLinksPage: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<FilterStatus>('all');
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [copyFailedUrl, setCopyFailedUrl] = useState<string | null>(null);
+  const [pendingDeleteLink, setPendingDeleteLink] = useState<GiftLink | null>(null);
+  const [deletingLink, setDeletingLink] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
 
   const loadData = useCallback(async () => {
     setLoading(true);
@@ -167,6 +174,7 @@ export const AdminLinksPage: React.FC = () => {
         const fullUrl = buildGiftUrl(created[0].demoToken);
         try {
           await navigator.clipboard.writeText(fullUrl);
+          setCopyFailedUrl(null);
           setLinkCopiedNotice(true);
           if (copyNoticeTimerRef.current) {
             window.clearTimeout(copyNoticeTimerRef.current);
@@ -175,7 +183,7 @@ export const AdminLinksPage: React.FC = () => {
             setLinkCopiedNotice(false);
           }, 3000);
         } catch {
-          // Clipboard fallback
+          setCopyFailedUrl(fullUrl);
         }
       }
       setLastBatchMessage(
@@ -200,10 +208,11 @@ export const AdminLinksPage: React.FC = () => {
     const fullUrl = buildGiftUrl(link.demoToken);
     try {
       await navigator.clipboard.writeText(fullUrl);
+      setCopyFailedUrl(null);
       setCopiedId(link.id);
       window.setTimeout(() => setCopiedId(null), 1800);
     } catch {
-      // Safe fallback
+      setCopyFailedUrl(fullUrl);
     }
   };
 
@@ -220,17 +229,20 @@ export const AdminLinksPage: React.FC = () => {
       'Expires At',
     ];
     const rows = filteredLinks.map((l) => [
-      `"${(l.customerName || '').replace(/"/g, '""')}"`,
-      l.demoToken ? `"${buildGiftUrl(l.demoToken)}"` : '""',
-      `"${l.tokenHash}"`,
-      `"${l.campaignName.replace(/"/g, '""')}"`,
+      l.customerName || '',
+      l.demoToken ? buildGiftUrl(l.demoToken) : '',
+      l.tokenHash,
+      l.campaignName,
       l.status,
-      `"${(l.rewardTitle || '').replace(/"/g, '""')}"`,
+      l.rewardTitle || '',
       l.createdAt,
       l.claimedAt || '',
       l.expiresAt || '',
     ]);
-    const csv = [headers.join(','), ...rows.map((r) => r.join(','))].join('\n');
+    const csv = [
+      headers.map(formatCsvCell).join(','),
+      ...rows.map((r) => r.map(formatCsvCell).join(',')),
+    ].join('\n');
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -240,14 +252,25 @@ export const AdminLinksPage: React.FC = () => {
     URL.revokeObjectURL(url);
   };
 
-  const handleDelete = async (id: string) => {
+  const handleConfirmDelete = async () => {
+    if (!pendingDeleteLink || pendingDeleteLink.status === 'claimed') return;
+    setDeletingLink(true);
+    setDeleteError(null);
     try {
-      await giftDataService.deleteGiftLink(id);
+      await giftDataService.deleteGiftLink(pendingDeleteLink.id);
+      setPendingDeleteLink(null);
       await loadData();
     } catch (err) {
       if (isPermissionError(err)) {
+        setPendingDeleteLink(null);
         setAuthError('You are not an authorized admin');
+      } else {
+        setDeleteError(
+          err instanceof Error ? err.message : 'Unable to delete this gift link right now.'
+        );
       }
+    } finally {
+      setDeletingLink(false);
     }
   };
 
@@ -369,7 +392,10 @@ export const AdminLinksPage: React.FC = () => {
         </form>
 
         {(exceedsRemaining || formError) && (
-          <div className="mt-3 flex items-center gap-2 rounded-xl border border-[#991B1B]/60 bg-[#7F1D1D]/25 px-3.5 py-2 text-xs font-medium text-rose-200">
+          <div
+            role="alert"
+            className="mt-3 flex items-center gap-2 rounded-xl border border-[#991B1B]/60 bg-[#7F1D1D]/25 px-3.5 py-2 text-xs font-medium text-rose-200"
+          >
             <AlertTriangle className="h-4 w-4 shrink-0 text-[#E9D29A]" aria-hidden="true" />
             <span>
               {formError ||
@@ -380,6 +406,35 @@ export const AdminLinksPage: React.FC = () => {
 
         {lastBatchMessage && (
           <p className="mt-3 text-xs font-medium text-emerald-300">{lastBatchMessage}</p>
+        )}
+
+        {copyFailedUrl && (
+          <div
+            role="alert"
+            className="mt-3 rounded-xl border border-[#E9D29A]/45 bg-[#040B16]/95 p-3 text-xs text-[#FFF4D6] space-y-2"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <span className="font-semibold text-[#E9D29A]">
+                Copy failed — long-press to copy
+              </span>
+              <button
+                type="button"
+                onClick={() => setCopyFailedUrl(null)}
+                aria-label="Dismiss manual copy box"
+                className="rounded-md p-1 text-[#C9D8E8] hover:bg-[#102B4C] cursor-pointer"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            </div>
+            <input
+              type="text"
+              readOnly
+              value={copyFailedUrl}
+              aria-label="Gift link URL to copy manually"
+              onFocus={(e) => e.target.select()}
+              className="w-full rounded-lg border border-[#E9D29A]/35 bg-[#071426] px-3 py-1.5 font-mono-tabular text-xs text-[#A8DDF5] focus:outline-none"
+            />
+          </div>
         )}
       </section>
 
@@ -509,51 +564,49 @@ export const AdminLinksPage: React.FC = () => {
                         {formatAdminTimestamp(link.claimedAt, timeZone)}
                       </td>
                       <td className="px-4 py-3.5 sm:pr-6 text-right whitespace-nowrap shrink-0">
-                        <div className="inline-flex items-center gap-1.5">
-                          <button
-                            type="button"
-                            disabled={!hasRawToken}
-                            onClick={() => void handleCopy(link)}
-                            title={
-                              hasRawToken
-                                ? 'Copy full gift link'
-                                : 'Raw token is only shown at generation time'
-                            }
-                            className="inline-flex items-center gap-1 rounded-lg border border-[#A8DDF5]/20 bg-[#071426] px-2.5 py-1.5 text-xs text-[#C9D8E8] hover:border-[#E9D29A]/50 hover:text-[#E9D29A] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer shrink-0"
-                          >
-                            {copiedId === link.id ? (
-                              <>
-                                <Check className="h-3.5 w-3.5 text-emerald-400" />
-                                <span>Copied</span>
-                              </>
-                            ) : (
-                              <>
-                                <Copy className="h-3.5 w-3.5" />
-                                <span>Copy</span>
-                              </>
-                            )}
-                          </button>
+                        <div className="inline-flex items-center gap-2">
                           {hasRawToken ? (
-                            <Link
-                              to={`/gift/${link.demoToken}`}
-                              target="_blank"
-                              rel="noreferrer"
-                              title="Open gift link"
-                              className="inline-flex items-center justify-center rounded-lg border border-[#A8DDF5]/20 bg-[#071426] p-1.5 text-[#A8DDF5] hover:border-[#E9D29A]/50 hover:text-[#E9D29A] shrink-0"
-                            >
-                              <ExternalLink className="h-3.5 w-3.5" />
-                            </Link>
+                            <>
+                              <button
+                                type="button"
+                                onClick={() => void handleCopy(link)}
+                                title="Copy full gift link"
+                                className="inline-flex items-center gap-1 rounded-lg border border-[#A8DDF5]/20 bg-[#071426] px-2.5 py-1.5 text-xs text-[#C9D8E8] hover:border-[#E9D29A]/50 hover:text-[#E9D29A] cursor-pointer shrink-0"
+                              >
+                                {copiedId === link.id ? (
+                                  <>
+                                    <Check className="h-3.5 w-3.5 text-emerald-400" />
+                                    <span>Copied</span>
+                                  </>
+                                ) : (
+                                  <>
+                                    <Copy className="h-3.5 w-3.5" />
+                                    <span>Copy</span>
+                                  </>
+                                )}
+                              </button>
+                              <Link
+                                to={`/gift/${link.demoToken}`}
+                                target="_blank"
+                                rel="noreferrer"
+                                title="Open gift link"
+                                aria-label={`Open gift link for ${link.rewardTitle || link.tokenHash.slice(0, 8)}`}
+                                className="inline-flex items-center justify-center rounded-lg border border-[#A8DDF5]/20 bg-[#071426] p-1.5 text-[#A8DDF5] hover:border-[#E9D29A]/50 hover:text-[#E9D29A] shrink-0"
+                              >
+                                <ExternalLink className="h-3.5 w-3.5" />
+                              </Link>
+                            </>
                           ) : (
-                            <span
-                              title="Raw token is never stored in Firestore"
-                              className="inline-flex items-center justify-center rounded-lg border border-[#A8DDF5]/10 bg-[#071426]/60 p-1.5 text-[#C9D8E8]/30 shrink-0"
-                            >
-                              <ExternalLink className="h-3.5 w-3.5" />
+                            <span className="text-[11px] italic text-[#C9D8E8]/60">
+                              Link not recoverable (created before update)
                             </span>
                           )}
                           <button
                             type="button"
-                            onClick={() => void handleDelete(link.id)}
+                            onClick={() => {
+                              setDeleteError(null);
+                              setPendingDeleteLink(link);
+                            }}
                             aria-label={`Delete link ${link.tokenHash}`}
                             className="inline-flex items-center justify-center rounded-lg border border-[#991B1B]/50 bg-[#7F1D1D]/25 p-1.5 text-rose-200 hover:bg-[#991B1B]/45 cursor-pointer shrink-0"
                           >
@@ -567,7 +620,53 @@ export const AdminLinksPage: React.FC = () => {
             </tbody>
           </table>
         </div>
+        <div className="border-t border-[#E9D29A]/12 px-4 py-2.5 text-[11px] text-[#C9D8E8]/65 sm:px-6">
+          Showing latest 300 ({filteredLinks.length} shown)
+        </div>
       </section>
+
+      <AdminConfirmModal
+        open={Boolean(pendingDeleteLink)}
+        title={
+          pendingDeleteLink?.status === 'claimed'
+            ? 'Claimed Link Protected'
+            : 'Delete Gift Link'
+        }
+        description={
+          pendingDeleteLink?.status === 'claimed'
+            ? `Gift link ${
+                pendingDeleteLink.demoToken
+                  ? `/gift/${pendingDeleteLink.demoToken}`
+                  : pendingDeleteLink.tokenHash.slice(0, 12)
+              } has already been claimed${
+                pendingDeleteLink.customerName
+                  ? ` by ${pendingDeleteLink.customerName}`
+                  : ''
+              }.`
+            : `Are you sure you want to delete this ${
+                pendingDeleteLink?.status || 'unclaimed'
+              } gift link${
+                pendingDeleteLink?.rewardTitle
+                  ? ` for "${pendingDeleteLink.rewardTitle}"`
+                  : ''
+              }? This action cannot be undone.`
+        }
+        confirmLabel="Delete Link"
+        blockedMessage={
+          pendingDeleteLink?.status === 'claimed'
+            ? 'Claimed gift links cannot be deleted because their claim history must be preserved.'
+            : null
+        }
+        errorMessage={deleteError}
+        loading={deletingLink}
+        onConfirm={handleConfirmDelete}
+        onClose={() => {
+          if (!deletingLink) {
+            setPendingDeleteLink(null);
+            setDeleteError(null);
+          }
+        }}
+      />
     </AdminLayout>
   );
 };

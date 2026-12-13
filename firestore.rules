@@ -1,0 +1,77 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Admin = the two owner accounts, matched by UID (primary) or verified email (fallback).
+    function isAdmin() {
+      return request.auth != null && (
+        request.auth.uid in ['EJSgzLsNs6brNUQEz5Rjv4aQmt53', 'I29Vi7DcHKMcazc2o6ryWp2LDxn1'] ||
+        request.auth.token.email in ['victoria.smith.7077@gmail.com', 'thejackryan7085@gmail.com']
+      );
+    }
+
+    match /admins/{uid} {
+      allow read: if request.auth != null && request.auth.uid == uid;
+      allow write: if false;
+    }
+
+    match /campaigns/{campaignId} {
+      allow get: if true;
+      allow list, create, update, delete: if isAdmin();
+    }
+
+    // Limitation: a malicious client could still bump a reward's claimedCount
+    // by exactly +1 per call (rules cannot prove a real claim happened).
+    // This only skews a counter; it cannot create links or claims.
+    match /rewards/{rewardId} {
+      allow get: if true;
+      allow list, create, delete: if isAdmin();
+      allow update: if isAdmin() || (
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['claimedCount']) &&
+        request.resource.data.claimedCount == resource.data.claimedCount + 1
+      );
+    }
+
+    // Doc id is the SHA-256 hash of the secret token, so public get is safe:
+    // you can only read a link if you already know its unguessable token.
+    match /giftLinks/{linkHash} {
+      allow get: if true;
+      allow list, create, delete: if isAdmin();
+      allow update: if isAdmin() || (
+        resource.data.status == 'unclaimed' &&
+        request.resource.data.status == 'claimed' &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'claimedAt', 'customerName']) &&
+        request.resource.data.claimedAt == request.time &&
+        request.resource.data.customerName is string &&
+        request.resource.data.customerName.size() <= 60
+      );
+    }
+
+    // Raw tokens, admin only. Lets the admin recover/copy a link later.
+    match /giftLinkSecrets/{linkHash} {
+      allow read, write: if isAdmin();
+    }
+
+    match /claims/{claimId} {
+      allow read, update, delete: if isAdmin();
+      // Public create only as part of the claim transaction: the matching
+      // gift link must be 'claimed' after the same transaction (getAfter).
+      allow create: if
+        request.resource.data.keys().hasOnly(['linkId', 'rewardId', 'rewardTitle', 'campaignId', 'campaignName', 'customerName', 'claimedAt', 'fulfilled']) &&
+        request.resource.data.claimedAt == request.time &&
+        request.resource.data.customerName is string &&
+        request.resource.data.customerName.size() <= 60 &&
+        (!('fulfilled' in request.resource.data) || request.resource.data.fulfilled == false) &&
+        getAfter(/databases/$(database)/documents/giftLinks/$(request.resource.data.linkId)).data.status == 'claimed';
+    }
+
+    match /settings/global {
+      allow get: if true;
+      allow list, write: if isAdmin();
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

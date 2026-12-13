@@ -1,11 +1,5 @@
 import React, { useEffect, useState } from 'react';
-
-function getReferenceArtworkUrl(): string {
-  const base = import.meta.env.BASE_URL.endsWith('/')
-    ? import.meta.env.BASE_URL
-    : `${import.meta.env.BASE_URL}/`;
-  return `${base}assets/aistudio/file_00000000775c8208b7686e6f5b08f4df_cf0231a9.png`;
-}
+import { ASSET_PATHS } from '../constants/assets';
 
 export type ArtworkRegion =
   | 'hero_santa_box'
@@ -41,6 +35,8 @@ export const ReferenceArtworkSlice: React.FC<ReferenceArtworkSliceProps> = ({
   alt,
   className = '',
 }) => {
+  const rect = REGION_RECTS[region];
+  const isHero = region === 'hero_santa_box';
   const [croppedUrl, setCroppedUrl] = useState<string | null>(
     () => cropCache.get(region) || null
   );
@@ -54,12 +50,11 @@ export const ReferenceArtworkSlice: React.FC<ReferenceArtworkSliceProps> = ({
     let cancelled = false;
     const img = new Image();
     img.crossOrigin = 'anonymous';
-    img.src = getReferenceArtworkUrl();
+    img.src = ASSET_PATHS.referenceArtwork();
 
     img.onload = () => {
       if (cancelled) return;
       try {
-        const rect = REGION_RECTS[region];
         const canvas = document.createElement('canvas');
         canvas.width = rect.sw;
         canvas.height = rect.sh;
@@ -87,7 +82,7 @@ export const ReferenceArtworkSlice: React.FC<ReferenceArtworkSliceProps> = ({
     return () => {
       cancelled = true;
     };
-  }, [region]);
+  }, [region, rect.sx, rect.sy, rect.sw, rect.sh]);
 
   if (!croppedUrl) {
     return (
@@ -102,6 +97,11 @@ export const ReferenceArtworkSlice: React.FC<ReferenceArtworkSliceProps> = ({
     <img
       src={croppedUrl}
       alt={alt}
+      width={rect.sw}
+      height={rect.sh}
+      fetchPriority={isHero ? 'high' : undefined}
+      decoding={isHero ? undefined : 'async'}
+      loading={isHero ? undefined : 'lazy'}
       referrerPolicy="no-referrer"
       className={className}
       draggable={false}

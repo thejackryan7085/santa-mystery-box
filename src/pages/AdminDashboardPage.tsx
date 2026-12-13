@@ -14,8 +14,10 @@ import {
   Sparkles,
   Square,
   Trash2,
+  X,
 } from 'lucide-react';
 import { AdminLayout } from '../components/AdminLayout';
+import { AdminConfirmModal } from '../components/AdminConfirmModal';
 import { useAdminTimezone } from '../contexts/AdminTimezoneContext';
 import { giftDataService, isPermissionError } from '../services/giftDataService';
 import type {
@@ -26,6 +28,7 @@ import type {
   Reward,
 } from '../types/christmas';
 import { formatAdminTimestamp } from '../utils/dateTime';
+import { formatCsvCell } from '../utils/csv';
 
 type FilterStatus = 'all' | 'unclaimed' | 'claimed' | 'expired';
 
@@ -87,12 +90,28 @@ export const AdminDashboardPage: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<FilterStatus>('all');
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [copyFailedInfo, setCopyFailedInfo] = useState<{
+    scope: 'generate' | 'saved';
+    url: string;
+  } | null>(null);
 
   // Card 5 — Campaigns inline create state
   const [showNewCampaignForm, setShowNewCampaignForm] = useState(false);
   const [newCampaignName, setNewCampaignName] = useState('');
   const [newCampaignExpiry, setNewCampaignExpiry] = useState(defaultExpiryDateValue);
   const [creatingCampaign, setCreatingCampaign] = useState(false);
+
+  // Safe Delete Confirmation Modal state
+  const [deleteTarget, setDeleteTarget] = useState<{
+    type: 'reward' | 'link' | 'campaign';
+    id: string;
+    title: string;
+    description: string;
+    confirmLabel: string;
+    blockedMessage?: string;
+  } | null>(null);
+  const [deletingTarget, setDeletingTarget] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
 
   const loadAll = useCallback(async () => {
     setLoading(true);
@@ -192,10 +211,14 @@ export const AdminDashboardPage: React.FC = () => {
     const fullUrl = buildGiftUrl(rawToken);
     try {
       await navigator.clipboard.writeText(fullUrl);
+      setCopyFailedInfo(null);
       setCopiedId(copyKey);
       window.setTimeout(() => setCopiedId(null), 1800);
     } catch {
-      // Safe fallback
+      setCopyFailedInfo({
+        scope: copyKey.startsWith('new_') ? 'generate' : 'saved',
+        url: fullUrl,
+      });
     }
   };
 
@@ -231,6 +254,7 @@ export const AdminDashboardPage: React.FC = () => {
         const fullUrl = buildGiftUrl(created[0].demoToken);
         try {
           await navigator.clipboard.writeText(fullUrl);
+          setCopyFailedInfo(null);
           setLinkCopiedNotice(true);
           if (copyNoticeTimerRef.current) {
             window.clearTimeout(copyNoticeTimerRef.current);
@@ -239,7 +263,7 @@ export const AdminDashboardPage: React.FC = () => {
             setLinkCopiedNotice(false);
           }, 3000);
         } catch {
-          // Clipboard permission may be unavailable in restricted contexts
+          setCopyFailedInfo({ scope: 'generate', url: fullUrl });
         }
       }
 
@@ -296,27 +320,86 @@ export const AdminDashboardPage: React.FC = () => {
     }
   };
 
-  const handleDeleteReward = async (id: string) => {
-    try {
-      await giftDataService.deleteReward(id);
-      await loadAll();
-    } catch (err) {
-      if (isPermissionError(err)) {
-        setAuthError('You are not an authorized admin');
-      }
-    }
+  const requestDeleteReward = (reward: Reward) => {
+    setDeleteError(null);
+    setDeleteTarget({
+      type: 'reward',
+      id: reward.id,
+      title: 'Delete Christmas Reward',
+      description: `Are you sure you want to delete "${reward.title}"? Rewards referenced by existing gift links cannot be deleted.`,
+      confirmLabel: 'Delete Reward',
+    });
   };
 
   // Card 4 — Delete Link & CSV Export
-  const handleDeleteLink = async (id: string) => {
+  const requestDeleteLink = (link: GiftLink) => {
+    setDeleteError(null);
+    const label = link.demoToken
+      ? `/gift/${link.demoToken}`
+      : link.tokenHash.slice(0, 12);
+    if (link.status === 'claimed') {
+      setDeleteTarget({
+        type: 'link',
+        id: link.id,
+        title: 'Claimed Link Protected',
+        description: `Gift link ${label} has already been claimed${
+          link.customerName ? ` by ${link.customerName}` : ''
+        }.`,
+        confirmLabel: 'Delete Link',
+        blockedMessage:
+          'Claimed gift links cannot be deleted because their claim history must be preserved.',
+      });
+      return;
+    }
+
+    setDeleteTarget({
+      type: 'link',
+      id: link.id,
+      title: 'Delete Gift Link',
+      description: `Are you sure you want to delete gift link ${label}${
+        link.rewardTitle ? ` (${link.rewardTitle})` : ''
+      }? This action cannot be undone.`,
+      confirmLabel: 'Delete Link',
+    });
+  };
+
+  const requestDeleteCampaign = (camp: Campaign) => {
+    setDeleteError(null);
+    setDeleteTarget({
+      type: 'campaign',
+      id: camp.id,
+      title: 'Delete Campaign',
+      description: `Are you sure you want to delete campaign "${camp.name}"? Campaigns referenced by existing gift links cannot be deleted.`,
+      confirmLabel: 'Delete Campaign',
+    });
+  };
+
+  const handleConfirmDelete = async () => {
+    if (!deleteTarget || deleteTarget.blockedMessage) return;
+    setDeletingTarget(true);
+    setDeleteError(null);
     try {
-      await giftDataService.deleteGiftLink(id);
-      setNewlyGeneratedLinks((prev) => prev.filter((l) => l.id !== id));
+      if (deleteTarget.type === 'reward') {
+        await giftDataService.deleteReward(deleteTarget.id);
+      } else if (deleteTarget.type === 'link') {
+        await giftDataService.deleteGiftLink(deleteTarget.id);
+        setNewlyGeneratedLinks((prev) => prev.filter((l) => l.id !== deleteTarget.id));
+      } else {
+        await giftDataService.deleteCampaign(deleteTarget.id);
+      }
+      setDeleteTarget(null);
       await loadAll();
     } catch (err) {
       if (isPermissionError(err)) {
+        setDeleteTarget(null);
         setAuthError('You are not an authorized admin');
+      } else {
+        setDeleteError(
+          err instanceof Error ? err.message : 'Unable to complete delete right now.'
+        );
       }
+    } finally {
+      setDeletingTarget(false);
     }
   };
 
@@ -333,17 +416,20 @@ export const AdminDashboardPage: React.FC = () => {
       'Expires At (UTC)',
     ];
     const rows = filteredLinks.map((l) => [
-      `"${(l.customerName || '').replace(/"/g, '""')}"`,
-      l.demoToken ? `"${buildGiftUrl(l.demoToken)}"` : '""',
-      `"${l.tokenHash}"`,
-      `"${l.campaignName.replace(/"/g, '""')}"`,
+      l.customerName || '',
+      l.demoToken ? buildGiftUrl(l.demoToken) : '',
+      l.tokenHash,
+      l.campaignName,
       l.status,
-      `"${(l.rewardTitle || '').replace(/"/g, '""')}"`,
+      l.rewardTitle || '',
       l.createdAt,
       l.claimedAt || '',
       l.expiresAt || '',
     ]);
-    const csv = [headers.join(','), ...rows.map((r) => r.join(','))].join('\n');
+    const csv = [
+      headers.map(formatCsvCell).join(','),
+      ...rows.map((r) => r.map(formatCsvCell).join(',')),
+    ].join('\n');
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -505,7 +591,10 @@ export const AdminDashboardPage: React.FC = () => {
           </div>
 
           {(exceedsRemaining || generateError) && (
-            <div className="flex items-center gap-2 rounded-xl border border-[#991B1B]/70 bg-[#7F1D1D]/25 px-3.5 py-2.5 text-xs font-medium text-rose-200">
+            <div
+              role="alert"
+              className="flex items-center gap-2 rounded-xl border border-[#991B1B]/70 bg-[#7F1D1D]/25 px-3.5 py-2.5 text-xs font-medium text-rose-200"
+            >
               <AlertTriangle className="h-4 w-4 shrink-0 text-[#E9D29A]" aria-hidden="true" />
               <span>
                 {generateError ||
@@ -531,6 +620,35 @@ export const AdminDashboardPage: React.FC = () => {
               <Check className="h-3.5 w-3.5 text-emerald-400" aria-hidden="true" />
               <span>Link copied</span>
             </p>
+          )}
+
+          {copyFailedInfo?.scope === 'generate' && (
+            <div
+              role="alert"
+              className="rounded-xl border border-[#E9D29A]/45 bg-[#040B16]/95 p-3 text-xs text-[#FFF4D6] space-y-2"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-semibold text-[#E9D29A]">
+                  Copy failed — long-press to copy
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setCopyFailedInfo(null)}
+                  aria-label="Dismiss manual copy box"
+                  className="rounded-md p-1 text-[#C9D8E8] hover:bg-[#102B4C] cursor-pointer"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              </div>
+              <input
+                type="text"
+                readOnly
+                value={copyFailedInfo.url}
+                aria-label="Gift link URL to copy manually"
+                onFocus={(e) => e.target.select()}
+                className="w-full rounded-lg border border-[#E9D29A]/35 bg-[#071426] px-3 py-1.5 font-mono-tabular text-xs text-[#A8DDF5] focus:outline-none"
+              />
+            </div>
           )}
         </form>
 
@@ -684,7 +802,7 @@ export const AdminDashboardPage: React.FC = () => {
                     </button>
                     <button
                       type="button"
-                      onClick={() => void handleDeleteReward(reward.id)}
+                      onClick={() => requestDeleteReward(reward)}
                       className="rounded-lg border border-[#991B1B]/75 bg-[#6D1318]/65 px-3 py-1.5 text-xs font-medium text-rose-100 hover:bg-[#991B1B]/80 transition-colors cursor-pointer"
                     >
                       Delete
@@ -695,6 +813,9 @@ export const AdminDashboardPage: React.FC = () => {
             })
           )}
         </div>
+        <p className="mt-2.5 text-right text-[11px] text-[#C9D8E8]/65">
+          Showing latest 300
+        </p>
       </section>
 
       {/* CARD 4 — SAVED LINKS & CLAIM HISTORY */}
@@ -758,6 +879,35 @@ export const AdminDashboardPage: React.FC = () => {
           </button>
         </div>
 
+        {copyFailedInfo?.scope === 'saved' && (
+          <div
+            role="alert"
+            className="mt-3 rounded-xl border border-[#E9D29A]/45 bg-[#040B16]/95 p-3 text-xs text-[#FFF4D6] space-y-2"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <span className="font-semibold text-[#E9D29A]">
+                Copy failed — long-press to copy
+              </span>
+              <button
+                type="button"
+                onClick={() => setCopyFailedInfo(null)}
+                aria-label="Dismiss manual copy box"
+                className="rounded-md p-1 text-[#C9D8E8] hover:bg-[#102B4C] cursor-pointer"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            </div>
+            <input
+              type="text"
+              readOnly
+              value={copyFailedInfo.url}
+              aria-label="Gift link URL to copy manually"
+              onFocus={(e) => e.target.select()}
+              className="w-full rounded-lg border border-[#E9D29A]/35 bg-[#071426] px-3 py-1.5 font-mono-tabular text-xs text-[#A8DDF5] focus:outline-none"
+            />
+          </div>
+        )}
+
         {/* Links List */}
         <div className="mt-4 max-h-[540px] overflow-y-auto space-y-3 pr-1">
           {loading ? (
@@ -806,46 +956,48 @@ export const AdminDashboardPage: React.FC = () => {
                       </div>
                     </div>
 
-                    <div className="flex items-center gap-1.5 shrink-0">
-                      <button
-                        type="button"
-                        disabled={!hasRawToken}
-                        onClick={() => void handleCopyUrl(`saved_${link.id}`, link.demoToken)}
-                        title={
-                          hasRawToken
-                            ? 'Copy full gift link'
-                            : 'Raw token is only available during the session it was generated'
-                        }
-                        className="inline-flex items-center gap-1 rounded-lg border border-[#E9D29A]/35 bg-[#0D213D] px-2.5 py-1.5 text-xs font-semibold text-[#FFF4D6] hover:border-[#E9D29A] transition-colors disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
-                      >
-                        {copiedId === `saved_${link.id}` ? (
-                          <>
-                            <Check className="h-3.5 w-3.5 text-emerald-400" />
-                            <span>Copied</span>
-                          </>
-                        ) : (
-                          <>
-                            <Copy className="h-3.5 w-3.5" />
-                            <span>Copy</span>
-                          </>
-                        )}
-                      </button>
+                    <div className="flex items-center gap-2 shrink-0">
+                      {hasRawToken ? (
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => void handleCopyUrl(`saved_${link.id}`, link.demoToken)}
+                            title="Copy full gift link"
+                            className="inline-flex items-center gap-1 rounded-lg border border-[#E9D29A]/35 bg-[#0D213D] px-2.5 py-1.5 text-xs font-semibold text-[#FFF4D6] hover:border-[#E9D29A] transition-colors cursor-pointer"
+                          >
+                            {copiedId === `saved_${link.id}` ? (
+                              <>
+                                <Check className="h-3.5 w-3.5 text-emerald-400" />
+                                <span>Copied</span>
+                              </>
+                            ) : (
+                              <>
+                                <Copy className="h-3.5 w-3.5" />
+                                <span>Copy</span>
+                              </>
+                            )}
+                          </button>
 
-                      {hasRawToken && (
-                        <Link
-                          to={`/gift/${link.demoToken}`}
-                          target="_blank"
-                          rel="noreferrer"
-                          title="Open gift link"
-                          className="inline-flex items-center justify-center rounded-lg border border-[#E9D29A]/25 bg-[#081529] p-1.5 text-[#A8DDF5] hover:text-[#E9D29A] transition-colors"
-                        >
-                          <ExternalLink className="h-3.5 w-3.5" />
-                        </Link>
+                          <Link
+                            to={`/gift/${link.demoToken}`}
+                            target="_blank"
+                            rel="noreferrer"
+                            title="Open gift link"
+                            aria-label={`Open gift link for ${link.rewardTitle || link.tokenHash.slice(0, 8)}`}
+                            className="inline-flex items-center justify-center rounded-lg border border-[#E9D29A]/25 bg-[#081529] p-1.5 text-[#A8DDF5] hover:text-[#E9D29A] transition-colors"
+                          >
+                            <ExternalLink className="h-3.5 w-3.5" />
+                          </Link>
+                        </>
+                      ) : (
+                        <span className="text-[11px] italic text-[#C9D8E8]/60">
+                          Link not recoverable (created before update)
+                        </span>
                       )}
 
                       <button
                         type="button"
-                        onClick={() => void handleDeleteLink(link.id)}
+                        onClick={() => requestDeleteLink(link)}
                         aria-label={`Delete link ${link.tokenHash}`}
                         className="inline-flex items-center justify-center rounded-lg border border-[#991B1B]/65 bg-[#6D1318]/50 p-1.5 text-rose-200 hover:bg-[#991B1B]/70 transition-colors cursor-pointer"
                       >
@@ -879,6 +1031,9 @@ export const AdminDashboardPage: React.FC = () => {
             })
           )}
         </div>
+        <p className="mt-2.5 text-right text-[11px] text-[#C9D8E8]/65">
+          Showing latest 300 ({filteredLinks.length} shown)
+        </p>
       </section>
 
       {/* CARD 5 — CAMPAIGNS MANAGEMENT */}
@@ -1034,13 +1189,41 @@ export const AdminDashboardPage: React.FC = () => {
                         End
                       </button>
                     )}
+                    <button
+                      type="button"
+                      onClick={() => requestDeleteCampaign(camp)}
+                      aria-label={`Delete campaign ${camp.name}`}
+                      className="inline-flex items-center justify-center rounded-lg border border-[#991B1B]/65 bg-[#6D1318]/50 p-1.5 text-rose-200 hover:bg-[#991B1B]/70 transition-colors cursor-pointer"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                    </button>
                   </div>
                 </div>
               );
             })
           )}
         </div>
+        <p className="mt-2.5 text-right text-[11px] text-[#C9D8E8]/65">
+          Showing latest 300
+        </p>
       </section>
+
+      <AdminConfirmModal
+        open={Boolean(deleteTarget)}
+        title={deleteTarget?.title || 'Confirm Delete'}
+        description={deleteTarget?.description || ''}
+        confirmLabel={deleteTarget?.confirmLabel || 'Delete'}
+        blockedMessage={deleteTarget?.blockedMessage || null}
+        errorMessage={deleteError}
+        loading={deletingTarget}
+        onConfirm={handleConfirmDelete}
+        onClose={() => {
+          if (!deletingTarget) {
+            setDeleteTarget(null);
+            setDeleteError(null);
+          }
+        }}
+      />
     </AdminLayout>
   );
 };

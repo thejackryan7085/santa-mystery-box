@@ -6,6 +6,7 @@ import {
   AlertCircle,
   Check,
   Clock,
+  Copy,
   ExternalLink,
   Gift,
   Home,
@@ -20,9 +21,24 @@ import { RewardArtBadge } from '../components/RewardArtBadge';
 import { ReferenceArtworkSlice } from '../components/ReferenceArtworkSlice';
 import { FestiveGarland } from '../components/FestiveGarland';
 import { giftDataService } from '../services/giftDataService';
-import type { ClaimResult, GiftValidationState, Reward } from '../types/christmas';
+import type {
+  AdminSettings,
+  ClaimResult,
+  GiftValidationState,
+  Reward,
+} from '../types/christmas';
 import { audioEngine } from '../utils/audioEngine';
 import { formatCustomerLocalDateTime } from '../utils/dateTime';
+
+const DEFAULT_SETTINGS: AdminSettings = {
+  brandName: 'VICTORIA SMITH',
+  campaignHeadline: "Santa's Mystery Gift Box",
+  defaultExpiryDays: 30,
+};
+
+function sanitizeCustomerName(raw: string): string {
+  return raw.replace(/[\u0000-\u001F\u007F]/g, '').trim().slice(0, 60);
+}
 
 export const GiftClaimPage: React.FC = () => {
   const { token = '' } = useParams<{ token?: string }>();
@@ -39,15 +55,53 @@ export const GiftClaimPage: React.FC = () => {
     reward: Reward;
     claimedAt: string;
     customerName: string;
+    claimCode: string;
   } | null>(null);
   const [acknowledged, setAcknowledged] = useState(false);
   const [customerNameInput, setCustomerNameInput] = useState('');
+  const [settings, setSettings] = useState<AdminSettings>(DEFAULT_SETTINGS);
+  const [copiedCode, setCopiedCode] = useState<string | null>(null);
+  const copyTimerRef = useRef<number | null>(null);
 
   // Synchronous guards prevent duplicate taps within a single click/open sequence
   const claimLockRef = useRef(false);
   const claimSucceededRef = useRef(false);
   const activeTokenRef = useRef(normalizedToken);
   activeTokenRef.current = normalizedToken;
+
+  useEffect(() => {
+    let active = true;
+    void giftDataService
+      .getSettings()
+      .then((loaded) => {
+        if (active) setSettings(loaded);
+      })
+      .catch(() => {
+        // Keep defaults
+      });
+    return () => {
+      active = false;
+      if (copyTimerRef.current) {
+        window.clearTimeout(copyTimerRef.current);
+      }
+    };
+  }, []);
+
+  const handleCopyClaimCode = async (code: string) => {
+    if (!code) return;
+    try {
+      await navigator.clipboard.writeText(code);
+      setCopiedCode(code);
+      if (copyTimerRef.current) {
+        window.clearTimeout(copyTimerRef.current);
+      }
+      copyTimerRef.current = window.setTimeout(() => {
+        setCopiedCode(null);
+      }, 2000);
+    } catch {
+      // Clipboard may be restricted in some browsers
+    }
+  };
 
   useEffect(() => {
     let cancelled = false;
@@ -123,7 +177,7 @@ export const GiftClaimPage: React.FC = () => {
   };
 
   const handleBoxTap = async () => {
-    const trimmedCustomerName = customerNameInput.trim();
+    const trimmedCustomerName = sanitizeCustomerName(customerNameInput);
     if (
       !trimmedCustomerName ||
       claimLockRef.current ||
@@ -216,6 +270,9 @@ export const GiftClaimPage: React.FC = () => {
       reward: claimResult.reward,
       claimedAt: claimResult.claim.claimedAt,
       customerName: claimResult.link.customerName,
+      claimCode:
+        claimResult.claim.claimCode ||
+        claimResult.link.tokenHash.slice(0, 8).toUpperCase(),
     };
 
     // Step 3: Burst (lid lifts away, golden particles & warm light erupt + confetti)
@@ -313,7 +370,7 @@ export const GiftClaimPage: React.FC = () => {
           to="/"
           className="inline-flex min-h-[44px] items-center whitespace-nowrap shrink-0 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E9D29A]"
         >
-          <VictoriaCrownLogo />
+          <VictoriaCrownLogo brandName={settings.brandName} />
         </Link>
 
         <div className="flex items-center gap-2 shrink-0">
@@ -409,6 +466,33 @@ export const GiftClaimPage: React.FC = () => {
                 <p className="text-xs sm:text-sm text-[#A8DDF5]/90">
                   {formatCustomerLocalDateTime(claimedReward.claimedAt)}
                 </p>
+
+                {claimedReward.claimCode && (
+                  <div className="mt-2 inline-flex items-center gap-2 rounded-full border border-[#E9D29A]/35 bg-[#040B16]/75 px-3.5 py-1.5 text-xs shadow-[inset_0_1px_0_rgba(233,210,154,0.14)]">
+                    <span className="text-[#C9D8E8]/80 tracking-wide">Claim Code:</span>
+                    <code className="font-mono-tabular font-bold tracking-[0.12em] text-[#FFF4D6]">
+                      {claimedReward.claimCode}
+                    </code>
+                    <button
+                      type="button"
+                      onClick={() => void handleCopyClaimCode(claimedReward.claimCode)}
+                      aria-label="Copy claim code"
+                      className="inline-flex items-center gap-1 rounded-full border border-[#E9D29A]/40 bg-[#102B4C]/80 px-2.5 py-0.5 text-[11px] font-semibold text-[#E9D29A] hover:border-[#E9D29A] hover:text-[#FFF8E4] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E9D29A]"
+                    >
+                      {copiedCode === claimedReward.claimCode ? (
+                        <>
+                          <Check className="h-3 w-3 text-emerald-400" aria-hidden="true" />
+                          <span className="text-emerald-300">Copied</span>
+                        </>
+                      ) : (
+                        <>
+                          <Copy className="h-3 w-3" aria-hidden="true" />
+                          <span>Copy</span>
+                        </>
+                      )}
+                    </button>
+                  </div>
+                )}
               </div>
 
               <div
@@ -505,7 +589,7 @@ export const GiftClaimPage: React.FC = () => {
               </p>
 
               <h1 className="font-display text-3xl sm:text-4xl font-bold tracking-[0.03em] bg-gradient-to-b from-[#F8FCFF] via-[#E9D29A] to-[#C8A152] bg-clip-text text-transparent drop-shadow-[0_6px_24px_rgba(7,20,38,0.9)] text-balance">
-                Santa&apos;s Mystery Gift Box
+                {settings.campaignHeadline}
               </h1>
 
               <p className="mt-2 max-w-md text-sm sm:text-base leading-relaxed text-[#C9D8E8] drop-shadow-[0_2px_10px_rgba(7,20,38,0.9)]">
@@ -532,7 +616,7 @@ export const GiftClaimPage: React.FC = () => {
               <MysteryGiftBox3D
                 phase={phase}
                 onTap={handleBoxTap}
-                interactive={!isOpening && Boolean(customerNameInput.trim())}
+                interactive={!isOpening && Boolean(sanitizeCustomerName(customerNameInput))}
                 className="h-full w-full"
               />
             </motion.div>
@@ -571,8 +655,13 @@ export const GiftClaimPage: React.FC = () => {
                       id="gift-customer-name"
                       type="text"
                       required
+                      maxLength={60}
                       value={customerNameInput}
-                      onChange={(e) => setCustomerNameInput(e.target.value)}
+                      onChange={(e) =>
+                        setCustomerNameInput(
+                          e.target.value.replace(/[\u0000-\u001F\u007F]/g, '').slice(0, 60)
+                        )
+                      }
                       placeholder="Your name"
                       autoComplete="name"
                       className="min-h-[48px] w-full rounded-xl border border-[#E9D29A]/30 bg-[#071426]/78 px-4 py-3 text-sm text-[#F8FCFF] placeholder:text-[#C9D8E8]/50 backdrop-blur-md shadow-[inset_0_1px_0_rgba(233,210,154,0.14),0_8px_24px_rgba(4,10,20,0.45)] focus:border-[#E9D29A] focus:ring-1 focus:ring-[#E9D29A]/40 focus:outline-none transition-all duration-200"
@@ -581,7 +670,7 @@ export const GiftClaimPage: React.FC = () => {
 
                   <button
                     type="submit"
-                    disabled={isOpening || !customerNameInput.trim()}
+                    disabled={isOpening || !sanitizeCustomerName(customerNameInput)}
                     className="inline-flex min-h-[52px] w-full items-center justify-center gap-2.5 rounded-full border border-[#F8FCFF]/65 bg-gradient-to-b from-[#F9EDC8] via-[#E9D29A] to-[#C49A45] px-7 py-3.5 text-sm sm:text-base font-bold tracking-[0.08em] text-[#071426] shadow-[inset_0_1px_0_rgba(255,255,255,0.75),0_14px_38px_rgba(233,210,154,0.36),0_6px_18px_rgba(7,20,38,0.5)] transition-all duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] hover:scale-[1.02] hover:brightness-105 active:scale-[0.97] cursor-pointer whitespace-nowrap disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E9D29A]"
                   >
                     <Gift className="h-5 w-5 text-[#071426]" aria-hidden="true" />
@@ -665,6 +754,37 @@ export const GiftClaimPage: React.FC = () => {
               <p className="mt-1.5 text-xs sm:text-sm text-[#A8DDF5]/90">
                 Claimed on {formatCustomerLocalDateTime(validation.claimedAt)}
               </p>
+
+              {validation.link.tokenHash && (
+                <div className="mt-3 inline-flex items-center gap-2 rounded-full border border-[#E9D29A]/35 bg-[#040B16]/75 px-3.5 py-1.5 text-xs shadow-[inset_0_1px_0_rgba(233,210,154,0.14)]">
+                  <span className="text-[#C9D8E8]/80 tracking-wide">Claim Code:</span>
+                  <code className="font-mono-tabular font-bold tracking-[0.12em] text-[#FFF4D6]">
+                    {validation.link.tokenHash.slice(0, 8).toUpperCase()}
+                  </code>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      void handleCopyClaimCode(
+                        validation.link.tokenHash.slice(0, 8).toUpperCase()
+                      )
+                    }
+                    aria-label="Copy claim code"
+                    className="inline-flex items-center gap-1 rounded-full border border-[#E9D29A]/40 bg-[#102B4C]/80 px-2.5 py-0.5 text-[11px] font-semibold text-[#E9D29A] hover:border-[#E9D29A] hover:text-[#FFF8E4] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E9D29A]"
+                  >
+                    {copiedCode === validation.link.tokenHash.slice(0, 8).toUpperCase() ? (
+                      <>
+                        <Check className="h-3 w-3 text-emerald-400" aria-hidden="true" />
+                        <span className="text-emerald-300">Copied</span>
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="h-3 w-3" aria-hidden="true" />
+                        <span>Copy</span>
+                      </>
+                    )}
+                  </button>
+                </div>
+              )}
 
               <div className="mt-6 flex w-full sm:w-auto flex-wrap items-center justify-center gap-3">
                 <Link

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { motion } from 'motion/react';
 import { Gift, Sparkles } from 'lucide-react';
@@ -8,17 +8,58 @@ import { SnowfallCanvas } from '../components/SnowfallCanvas';
 import { ReferenceArtworkSlice } from '../components/ReferenceArtworkSlice';
 import { ChristmasTreeMotif, FestiveGarland } from '../components/FestiveGarland';
 import { giftDataService } from '../services/giftDataService';
+import type { AdminSettings } from '../types/christmas';
 import { audioEngine } from '../utils/audioEngine';
+
+const DEFAULT_SETTINGS: AdminSettings = {
+  brandName: 'VICTORIA SMITH',
+  campaignHeadline: "Santa's Mystery Gift Box",
+  defaultExpiryDays: 30,
+};
 
 export const HomePage: React.FC = () => {
   const navigate = useNavigate();
   const [musicOn, setMusicOn] = useState<boolean>(() => audioEngine.getIsPlaying());
   const [launching, setLaunching] = useState(false);
+  const [isAdmin, setIsAdmin] = useState<boolean>(() =>
+    giftDataService.isAdminAuthenticated()
+  );
+  const [publicNotice, setPublicNotice] = useState<string | null>(null);
+  const [settings, setSettings] = useState<AdminSettings>(DEFAULT_SETTINGS);
+
+  useEffect(() => {
+    const unsubscribe = giftDataService.onAuthChange((user) => {
+      setIsAdmin(Boolean(user));
+    });
+    return unsubscribe;
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    void giftDataService
+      .getSettings()
+      .then((loaded) => {
+        if (active) setSettings(loaded);
+      })
+      .catch(() => {
+        // Keep defaults
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const handleOpenSurprise = async () => {
     if (launching) return;
-    setLaunching(true);
     audioEngine.playBoxTap();
+
+    if (!isAdmin && !giftDataService.isAdminAuthenticated()) {
+      setPublicNotice('Please open the personal gift link Santa sent you.');
+      return;
+    }
+
+    setPublicNotice(null);
+    setLaunching(true);
     try {
       const link = await giftDataService.createQuickDemoLink('');
       navigate(`/gift/${link.demoToken}`);
@@ -103,7 +144,7 @@ export const HomePage: React.FC = () => {
           to="/"
           className="inline-flex min-h-[44px] items-center whitespace-nowrap shrink-0 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E9D29A]"
         >
-          <VictoriaCrownLogo />
+          <VictoriaCrownLogo brandName={settings.brandName} />
         </Link>
 
         <nav className="hidden md:flex items-center gap-7 text-sm font-medium tracking-wide text-[#C9D8E8]/90">
@@ -144,12 +185,20 @@ export const HomePage: React.FC = () => {
             </div>
 
             <h1 className="font-display text-4xl sm:text-5xl lg:text-[3.85rem] font-bold leading-[1.08] tracking-[0.02em] text-balance">
-              <span className="block text-[#F8FCFF] drop-shadow-[0_6px_28px_rgba(168,221,245,0.34)]">
-                Santa&apos;s
-              </span>
-              <span className="block mt-1.5 sm:mt-2 bg-gradient-to-b from-[#F8FCFF] via-[#E9D29A] to-[#C8A152] bg-clip-text text-transparent drop-shadow-[0_6px_22px_rgba(233,210,154,0.26)]">
-                Mystery Gift Box
-              </span>
+              {settings.campaignHeadline === "Santa's Mystery Gift Box" ? (
+                <>
+                  <span className="block text-[#F8FCFF] drop-shadow-[0_6px_28px_rgba(168,221,245,0.34)]">
+                    Santa&apos;s
+                  </span>
+                  <span className="block mt-1.5 sm:mt-2 bg-gradient-to-b from-[#F8FCFF] via-[#E9D29A] to-[#C8A152] bg-clip-text text-transparent drop-shadow-[0_6px_22px_rgba(233,210,154,0.26)]">
+                    Mystery Gift Box
+                  </span>
+                </>
+              ) : (
+                <span className="block bg-gradient-to-b from-[#F8FCFF] via-[#E9D29A] to-[#C8A152] bg-clip-text text-transparent drop-shadow-[0_6px_22px_rgba(233,210,154,0.26)]">
+                  {settings.campaignHeadline}
+                </span>
+              )}
             </h1>
 
             <p className="mt-4 max-w-md text-sm sm:text-base lg:text-lg leading-relaxed tracking-[0.01em] text-[#C9D8E8]">
@@ -170,9 +219,18 @@ export const HomePage: React.FC = () => {
                 </span>
               </button>
 
-              <p className="text-xs sm:text-sm tracking-[0.01em] text-[#C9D8E8]/85">
-                Tap the enchanted gift box to reveal your holiday treasure.
-              </p>
+              {publicNotice ? (
+                <p
+                  role="status"
+                  className="text-xs sm:text-sm font-medium tracking-[0.01em] text-[#E9D29A]"
+                >
+                  {publicNotice}
+                </p>
+              ) : (
+                <p className="text-xs sm:text-sm tracking-[0.01em] text-[#C9D8E8]/85">
+                  Tap the enchanted gift box to reveal your holiday treasure.
+                </p>
+              )}
             </div>
           </motion.div>
 

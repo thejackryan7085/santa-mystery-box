@@ -3,13 +3,16 @@ import {
   collection,
   deleteDoc,
   doc,
+  getCountFromServer,
   getDoc,
   getDocs,
   increment,
+  limit,
   orderBy,
   query,
   runTransaction,
   serverTimestamp,
+  setDoc,
   Timestamp,
   updateDoc,
   where,
@@ -39,10 +42,15 @@ export const USE_FIREBASE = true;
 
 const STORAGE_KEY = 'victoria_smith_demo_store_v2';
 const ADMIN_SESSION_KEY = 'victoria_smith_admin_session_v1';
-const SETTINGS_STORAGE_KEY = 'victoria_smith_settings_v1';
 
-// Ephemeral in-memory map of raw tokens generated during the current admin browser session.
-// Raw tokens are NEVER stored in Firestore or localStorage.
+const DEFAULT_ADMIN_SETTINGS: AdminSettings = {
+  brandName: 'VICTORIA SMITH',
+  campaignHeadline: "Santa's Mystery Gift Box",
+  defaultExpiryDays: 30,
+};
+
+// Ephemeral in-memory map of raw tokens generated during the current admin browser session
+// (supplements persisted giftLinkSecrets/{tokenHash} docs).
 const sessionRawTokenMap = new Map<string, string>();
 
 export class AdminAuthorizationError extends Error {
@@ -191,9 +199,11 @@ export interface GiftDataService {
     patch: Partial<Pick<Campaign, 'name' | 'status' | 'expiresAt' | 'activeRewardIds'>>
   ): Promise<Campaign | null>;
   setCampaignStatus(id: string, status: CampaignStatus): Promise<void>;
+  deleteCampaign(id: string): Promise<void>;
 
   // Claims
   listClaims(): Promise<ClaimRecord[]>;
+  setClaimFulfilled(id: string, fulfilled: boolean): Promise<void>;
 
   // Settings & Maintenance
   getSettings(): Promise<AdminSettings>;
@@ -439,8 +449,14 @@ const firebaseDataService: GiftDataService = {
       const maxQuantity = typeof rData.maxQuantity === 'number' ? rData.maxQuantity : 0;
       const claimedCount = typeof rData.claimedCount === 'number' ? rData.claimedCount : 0;
 
-      const resolvedCustomerName =
-        customerName.trim() || String(linkData.customerName || '').trim();
+      const cleanInputName = customerName
+        .replace(/[\u0000-\u001F\u007F]/g, '')
+        .trim()
+        .slice(0, 60);
+      const resolvedCustomerName = (
+        cleanInputName || String(linkData.customerName || '').trim()
+      ).slice(0, 60);
+      const resolvedCampaignId = linkData.campaignId ? String(linkData.campaignId) : '';
 
       // ATOMIC WRITES
       // 1. Update link with claimed status, timestamp, and entered customerName
@@ -450,14 +466,17 @@ const firebaseDataService: GiftDataService = {
         customerName: resolvedCustomerName,
       });
 
-      // 2. Create claims doc with {linkId, rewardId, rewardTitle, customerName, claimedAt}
-      const claimRef = doc(collection(db, 'claims'));
+      // 2. Create claims/{tokenHash} doc matching Firestore rules schema
+      const claimRef = doc(db, 'claims', tokenHash);
       tx.set(claimRef, {
         linkId: tokenHash,
         rewardId: assignedRewardId,
         rewardTitle,
+        campaignId: resolvedCampaignId,
+        campaignName,
         customerName: resolvedCustomerName,
         claimedAt: serverTimestamp(),
+        fulfilled: false,
       });
 
       // 3. Increment that reward's claimedCount by exactly 1
@@ -499,16 +518,18 @@ const firebaseDataService: GiftDataService = {
       };
 
       const claimRecord: ClaimRecord = {
-        id: claimRef.id,
+        id: tokenHash,
         linkId: tokenHash,
         giftLinkId: tokenHash,
+        claimCode: tokenHash.slice(0, 8).toUpperCase(),
         rewardId: assignedRewardId,
         rewardTitle,
         rewardDescription,
         customerName: resolvedCustomerName,
-        campaignId: updatedLink.campaignId || '',
-        campaignName,
+        campaignId: resolvedCampaignId,
+        campaignName: campaignName || 'Direct Gift',
         claimedAt: nowIso,
+        fulfilled: false,
       };
 
       return {
@@ -526,8 +547,8 @@ const firebaseDataService: GiftDataService = {
     if (auth.currentUser) {
       try {
         const [campsSnap, rewardsSnap] = await Promise.all([
-          getDocs(query(collection(db, 'campaigns'), where('status', '==', 'active'))),
-          getDocs(query(collection(db, 'rewards'), where('enabled', '==', true))),
+          getDocs(query(collection(db, 'campaigns'), where('status', '==', 'active'), limit(1))),
+          getDocs(query(collection(db, 'rewards'), where('enabled', '==', true), limit(1))),
         ]);
         const activeCamp = campsSnap.docs[0];
         const firstReward = rewardsSnap.docs[0];
@@ -545,6 +566,10 @@ const firebaseDataService: GiftDataService = {
               rewardTitle,
               createdAt: serverTimestamp(),
               expiresAt: expiresAtTs,
+            });
+            tx.set(doc(db, 'giftLinkSecrets', tokenHash), {
+              rawToken,
+              createdAt: serverTimestamp(),
             });
           });
           sessionRawTokenMap.set(tokenHash, rawToken);
@@ -636,35 +661,37 @@ const firebaseDataService: GiftDataService = {
 
   async getDashboardKPIs(): Promise<DashboardKPIs> {
     try {
-      const [links, rewards, campaigns] = await Promise.all([
-        this.listGiftLinks(),
-        this.listRewards(),
-        this.listCampaigns(),
+      const [
+        totalLinksSnap,
+        claimedLinksSnap,
+        unclaimedLinksSnap,
+        activeRewardsSnap,
+        totalCampaignsSnap,
+      ] = await Promise.all([
+        getCountFromServer(collection(db, 'giftLinks')),
+        getCountFromServer(
+          query(collection(db, 'giftLinks'), where('status', '==', 'claimed'))
+        ),
+        getCountFromServer(
+          query(collection(db, 'giftLinks'), where('status', '==', 'unclaimed'))
+        ),
+        getCountFromServer(
+          query(collection(db, 'rewards'), where('enabled', '==', true))
+        ),
+        getCountFromServer(collection(db, 'campaigns')),
       ]);
 
-      let claimedGifts = 0;
-      let unclaimedGifts = 0;
-      let expiredLinks = 0;
-
-      for (const link of links) {
-        if (link.status === 'claimed') {
-          claimedGifts++;
-        } else if (link.status === 'expired') {
-          expiredLinks++;
-        } else {
-          unclaimedGifts++;
-        }
-      }
+      const totalGiftLinks = totalLinksSnap.data().count;
+      const claimedGifts = claimedLinksSnap.data().count;
+      const unclaimedGifts = unclaimedLinksSnap.data().count;
 
       return {
-        totalGiftLinks: links.length,
+        totalGiftLinks,
         claimedGifts,
         unclaimedGifts,
-        activeRewards: rewards.filter(
-          (r) => r.enabled && (r.maxQuantity === 0 || r.claimedCount < r.maxQuantity)
-        ).length,
-        expiredLinks,
-        totalCampaigns: campaigns.length,
+        activeRewards: activeRewardsSnap.data().count,
+        expiredLinks: Math.max(0, totalGiftLinks - claimedGifts - unclaimedGifts),
+        totalCampaigns: totalCampaignsSnap.data().count,
       };
     } catch (err) {
       return handleFirestoreError(err);
@@ -674,7 +701,7 @@ const firebaseDataService: GiftDataService = {
   async listRewards(): Promise<Reward[]> {
     try {
       const snap = await getDocs(
-        query(collection(db, 'rewards'), orderBy('createdAt', 'desc'))
+        query(collection(db, 'rewards'), orderBy('createdAt', 'desc'), limit(300))
       );
       return snap.docs.map((d) => {
         const data = d.data();
@@ -763,6 +790,14 @@ const firebaseDataService: GiftDataService = {
 
   async deleteReward(id: string): Promise<void> {
     try {
+      const linkedSnap = await getDocs(
+        query(collection(db, 'giftLinks'), where('rewardId', '==', id), limit(1))
+      );
+      if (!linkedSnap.empty) {
+        throw new Error(
+          'Cannot delete this reward because one or more gift links still reference it. Deactivate it or remove its unclaimed links first.'
+        );
+      }
       await deleteDoc(doc(db, 'rewards', id));
     } catch (err) {
       handleFirestoreError(err);
@@ -771,9 +806,12 @@ const firebaseDataService: GiftDataService = {
 
   async listGiftLinks(): Promise<GiftLink[]> {
     try {
-      const [linksSnap, campsSnap] = await Promise.all([
-        getDocs(query(collection(db, 'giftLinks'), orderBy('createdAt', 'desc'))),
-        getDocs(collection(db, 'campaigns')),
+      const [linksSnap, campsSnap, secretsSnap] = await Promise.all([
+        getDocs(query(collection(db, 'giftLinks'), orderBy('createdAt', 'desc'), limit(300))),
+        getDocs(query(collection(db, 'campaigns'), orderBy('createdAt', 'desc'), limit(300))),
+        getDocs(
+          query(collection(db, 'giftLinkSecrets'), orderBy('createdAt', 'desc'), limit(300))
+        ),
       ]);
 
       const campMap = new Map<string, string>();
@@ -781,16 +819,24 @@ const firebaseDataService: GiftDataService = {
         campMap.set(c.id, String(c.data().name || ''));
       }
 
+      const secretMap = new Map<string, string>();
+      for (const s of secretsSnap.docs) {
+        const raw = s.data().rawToken;
+        if (typeof raw === 'string' && raw) {
+          secretMap.set(s.id, raw);
+        }
+      }
+
       return linksSnap.docs.map((d) => {
         const data = d.data();
         const expiresAtIso = toIsoOrNull(data.expiresAt);
         const expired = data.status !== 'claimed' && isPastTimestamp(data.expiresAt);
-        const rawInSession = sessionRawTokenMap.get(d.id) || '';
+        const rawToken = secretMap.get(d.id) || sessionRawTokenMap.get(d.id) || '';
         const campaignId = data.campaignId ?? null;
         return {
           id: d.id,
           tokenHash: data.tokenHash || d.id,
-          demoToken: rawInSession,
+          demoToken: rawToken,
           customerName: String(data.customerName || '').trim(),
           campaignId,
           campaignName: campaignId ? campMap.get(campaignId) || '' : '',
@@ -826,10 +872,10 @@ const firebaseDataService: GiftDataService = {
 
       // Enforce remaining link capacity: maxQuantity minus links already created for that reward
       if (maxQuantity > 0) {
-        const existingLinksSnap = await getDocs(
+        const existingCountSnap = await getCountFromServer(
           query(collection(db, 'giftLinks'), where('rewardId', '==', params.rewardId))
         );
-        const remainingLinks = Math.max(0, maxQuantity - existingLinksSnap.size);
+        const remainingLinks = Math.max(0, maxQuantity - existingCountSnap.data().count);
         if (params.count > remainingLinks) {
           throw new Error(
             `Cannot generate ${params.count} links for "${rewardTitle}". Only ${remainingLinks} remaining out of ${maxQuantity}.`
@@ -839,8 +885,24 @@ const firebaseDataService: GiftDataService = {
 
       let campaignId: string | null = params.campaignId || null;
       let campaignName = '';
-      const normalizedExpiresAt =
+      let normalizedExpiresAt =
         params.expiresAt && params.expiresAt.trim() ? params.expiresAt.trim() : null;
+
+      if (!normalizedExpiresAt) {
+        try {
+          const settingsSnap = await getDoc(doc(db, 'settings', 'global'));
+          if (settingsSnap.exists()) {
+            const days = settingsSnap.data().defaultExpiryDays;
+            if (typeof days === 'number' && days > 0) {
+              normalizedExpiresAt = new Date(
+                Date.now() + days * 24 * 60 * 60 * 1000
+              ).toISOString();
+            }
+          }
+        } catch {
+          // If settings doc is unreadable, default to no expiry
+        }
+      }
 
       if (params.customCampaignName && params.customCampaignName.trim()) {
         const trimmed = params.customCampaignName.trim();
@@ -889,6 +951,12 @@ const firebaseDataService: GiftDataService = {
           expiresAt: expiresAtTs,
         });
 
+        const secretRef = doc(db, 'giftLinkSecrets', tokenHash);
+        batch.set(secretRef, {
+          rawToken,
+          createdAt: serverTimestamp(),
+        });
+
         sessionRawTokenMap.set(tokenHash, rawToken);
 
         createdLinks.push({
@@ -918,7 +986,16 @@ const firebaseDataService: GiftDataService = {
 
   async deleteGiftLink(id: string): Promise<void> {
     try {
-      await deleteDoc(doc(db, 'giftLinks', id));
+      const linkSnap = await getDoc(doc(db, 'giftLinks', id));
+      if (linkSnap.exists() && linkSnap.data().status === 'claimed') {
+        throw new Error(
+          'Claimed gift links cannot be deleted because their claim history must be preserved.'
+        );
+      }
+      const batch = writeBatch(db);
+      batch.delete(doc(db, 'giftLinks', id));
+      batch.delete(doc(db, 'giftLinkSecrets', id));
+      await batch.commit();
       sessionRawTokenMap.delete(id);
     } catch (err) {
       handleFirestoreError(err);
@@ -928,7 +1005,7 @@ const firebaseDataService: GiftDataService = {
   async listCampaigns(): Promise<Campaign[]> {
     try {
       const snap = await getDocs(
-        query(collection(db, 'campaigns'), orderBy('createdAt', 'desc'))
+        query(collection(db, 'campaigns'), orderBy('createdAt', 'desc'), limit(300))
       );
       return snap.docs.map((d) => {
         const data = d.data();
@@ -1006,45 +1083,46 @@ const firebaseDataService: GiftDataService = {
     }
   },
 
+  async deleteCampaign(id: string): Promise<void> {
+    try {
+      const linkedSnap = await getDocs(
+        query(collection(db, 'giftLinks'), where('campaignId', '==', id), limit(1))
+      );
+      if (!linkedSnap.empty) {
+        throw new Error(
+          'Cannot delete this campaign because one or more gift links still reference it. End the campaign instead to preserve records.'
+        );
+      }
+      await deleteDoc(doc(db, 'campaigns', id));
+    } catch (err) {
+      handleFirestoreError(err);
+    }
+  },
+
   async listClaims(): Promise<ClaimRecord[]> {
     try {
-      const [claimsSnap, linksSnap, campsSnap] = await Promise.all([
-        getDocs(query(collection(db, 'claims'), orderBy('claimedAt', 'desc'))),
-        getDocs(collection(db, 'giftLinks')),
-        getDocs(collection(db, 'campaigns')),
-      ]);
-
-      const campMap = new Map<string, string>();
-      for (const c of campsSnap.docs) {
-        campMap.set(c.id, String(c.data().name || ''));
-      }
-      const linkMap = new Map<string, { customerName: string; campaignId: string }>();
-      for (const l of linksSnap.docs) {
-        const d = l.data();
-        linkMap.set(l.id, {
-          customerName: String(d.customerName || '').trim(),
-          campaignId: String(d.campaignId || ''),
-        });
-      }
+      const claimsSnap = await getDocs(
+        query(collection(db, 'claims'), orderBy('claimedAt', 'desc'), limit(300))
+      );
 
       return claimsSnap.docs.map((d) => {
         const data = d.data();
-        const linkId = String(data.linkId || '');
-        const linkInfo = linkMap.get(linkId);
-        const campaignId = linkInfo?.campaignId || '';
-        const resolvedName =
-          String(data.customerName || '').trim() || linkInfo?.customerName || 'Holiday Guest';
+        const linkId = String(data.linkId || d.id || '');
+        const resolvedName = String(data.customerName || '').trim() || 'Holiday Guest';
+        const resolvedCampaignName = String(data.campaignName || '').trim() || 'Direct Gift';
         return {
           id: d.id,
           linkId,
           giftLinkId: linkId,
+          claimCode: linkId.slice(0, 8).toUpperCase(),
           rewardId: String(data.rewardId || ''),
           rewardTitle: String(data.rewardTitle || ''),
           rewardDescription: '',
           customerName: resolvedName,
-          campaignId,
-          campaignName: campaignId ? campMap.get(campaignId) || '' : 'Direct Gift',
+          campaignId: String(data.campaignId || ''),
+          campaignName: resolvedCampaignName,
           claimedAt: toIsoOrNull(data.claimedAt) || new Date().toISOString(),
+          fulfilled: Boolean(data.fulfilled),
         };
       });
     } catch (err) {
@@ -1052,32 +1130,69 @@ const firebaseDataService: GiftDataService = {
     }
   },
 
+  async setClaimFulfilled(id: string, fulfilled: boolean): Promise<void> {
+    try {
+      await updateDoc(doc(db, 'claims', id), { fulfilled });
+    } catch (err) {
+      handleFirestoreError(err);
+    }
+  },
+
   async getSettings(): Promise<AdminSettings> {
     try {
-      const raw = localStorage.getItem(SETTINGS_STORAGE_KEY);
-      if (raw) {
-        return JSON.parse(raw) as AdminSettings;
+      const snap = await getDoc(doc(db, 'settings', 'global'));
+      if (snap.exists()) {
+        const data = snap.data();
+        return {
+          brandName:
+            typeof data.brandName === 'string' && data.brandName.trim()
+              ? data.brandName.trim()
+              : DEFAULT_ADMIN_SETTINGS.brandName,
+          campaignHeadline:
+            typeof data.campaignHeadline === 'string' && data.campaignHeadline.trim()
+              ? data.campaignHeadline.trim()
+              : DEFAULT_ADMIN_SETTINGS.campaignHeadline,
+          defaultExpiryDays:
+            typeof data.defaultExpiryDays === 'number' && data.defaultExpiryDays >= 0
+              ? Math.floor(data.defaultExpiryDays)
+              : DEFAULT_ADMIN_SETTINGS.defaultExpiryDays,
+        };
       }
     } catch {
-      // Ignore storage error
+      // Fall back cleanly to defaults if missing or access denied
     }
-    return {
-      brandName: 'VICTORIA SMITH',
-      campaignHeadline: "Santa's Mystery Gift Box",
-      defaultExpiryDays: 30,
-      allowPublicDemoLinkOnHome: true,
-    };
+    return { ...DEFAULT_ADMIN_SETTINGS };
   },
 
   async updateSettings(patch): Promise<AdminSettings> {
-    const current = await this.getSettings();
-    const updated = { ...current, ...patch };
     try {
-      localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(updated));
-    } catch {
-      // Ignore
+      const current = await this.getSettings();
+      const updated: AdminSettings = {
+        brandName:
+          typeof patch.brandName === 'string' && patch.brandName.trim()
+            ? patch.brandName.trim()
+            : current.brandName,
+        campaignHeadline:
+          typeof patch.campaignHeadline === 'string' && patch.campaignHeadline.trim()
+            ? patch.campaignHeadline.trim()
+            : current.campaignHeadline,
+        defaultExpiryDays:
+          patch.defaultExpiryDays !== undefined
+            ? Math.max(0, Math.min(365, Math.floor(Number(patch.defaultExpiryDays) || 0)))
+            : current.defaultExpiryDays,
+      };
+      await setDoc(
+        doc(db, 'settings', 'global'),
+        {
+          ...updated,
+          updatedAt: serverTimestamp(),
+        },
+        { merge: true }
+      );
+      return updated;
+    } catch (err) {
+      return handleFirestoreError(err);
     }
-    return updated;
   },
 
   async resetDemoStore(): Promise<void> {
@@ -1314,7 +1429,6 @@ async function createSeedStore(): Promise<DemoStoreState> {
       brandName: 'VICTORIA SMITH',
       campaignHeadline: "Santa's Mystery Gift Box",
       defaultExpiryDays: 30,
-      allowPublicDemoLinkOnHome: true,
     },
   };
 }
@@ -1771,11 +1885,23 @@ const demoDataService: GiftDataService = {
     saveDemoStore(store);
   },
 
+  async deleteCampaign(id: string): Promise<void> {
+    const store = await getDemoStore();
+    store.campaigns = store.campaigns.filter((c) => c.id !== id);
+    saveDemoStore(store);
+  },
+
   async listClaims(): Promise<ClaimRecord[]> {
     const store = await getDemoStore();
     return [...store.claims].sort(
       (a, b) => Date.parse(b.claimedAt) - Date.parse(a.claimedAt)
     );
+  },
+
+  async setClaimFulfilled(id: string, fulfilled: boolean): Promise<void> {
+    const store = await getDemoStore();
+    store.claims = store.claims.map((c) => (c.id === id ? { ...c, fulfilled } : c));
+    saveDemoStore(store);
   },
 
   async getSettings(): Promise<AdminSettings> {

@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Calendar, Edit2, Pause, Play, Plus, Square, X } from 'lucide-react';
+import { Calendar, Edit2, Pause, Play, Plus, Square, Trash2, X } from 'lucide-react';
 import { AdminLayout } from '../components/AdminLayout';
+import { AdminConfirmModal } from '../components/AdminConfirmModal';
 import { useAdminTimezone } from '../contexts/AdminTimezoneContext';
 import { giftDataService, isPermissionError } from '../services/giftDataService';
 import type { Campaign, CampaignStatus, GiftLink, Reward } from '../types/christmas';
@@ -24,6 +25,9 @@ export const AdminCampaignsPage: React.FC = () => {
   const [expiryDate, setExpiryDate] = useState(defaultExpiryValue);
   const [selectedRewardIds, setSelectedRewardIds] = useState<string[]>([]);
   const [saving, setSaving] = useState(false);
+  const [pendingDeleteCampaign, setPendingDeleteCampaign] = useState<Campaign | null>(null);
+  const [deletingCampaign, setDeletingCampaign] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
 
   const loadData = useCallback(async () => {
     setLoading(true);
@@ -111,6 +115,28 @@ export const AdminCampaignsPage: React.FC = () => {
       if (isPermissionError(err)) {
         setAuthError('You are not an authorized admin');
       }
+    }
+  };
+
+  const handleConfirmDelete = async () => {
+    if (!pendingDeleteCampaign) return;
+    setDeletingCampaign(true);
+    setDeleteError(null);
+    try {
+      await giftDataService.deleteCampaign(pendingDeleteCampaign.id);
+      setPendingDeleteCampaign(null);
+      await loadData();
+    } catch (err) {
+      if (isPermissionError(err)) {
+        setPendingDeleteCampaign(null);
+        setAuthError('You are not an authorized admin');
+      } else {
+        setDeleteError(
+          err instanceof Error ? err.message : 'Unable to delete this campaign right now.'
+        );
+      }
+    } finally {
+      setDeletingCampaign(false);
     }
   };
 
@@ -248,11 +274,25 @@ export const AdminCampaignsPage: React.FC = () => {
                       <Edit2 className="h-3.5 w-3.5" aria-hidden="true" />
                       Edit
                     </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setDeleteError(null);
+                        setPendingDeleteCampaign(camp);
+                      }}
+                      aria-label={`Delete ${camp.name}`}
+                      className="inline-flex items-center justify-center rounded-lg border border-[#991B1B]/55 bg-[#6D1318]/35 p-1.5 text-rose-200 hover:bg-[#991B1B]/55 transition-colors cursor-pointer"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                    </button>
                   </div>
                 </div>
               </div>
             );
           })}
+          <p className="pt-1 text-right text-[11px] text-[#C9D8E8]/65">
+            Showing latest 300
+          </p>
         </div>
       )}
 
@@ -352,6 +392,24 @@ export const AdminCampaignsPage: React.FC = () => {
           </div>
         </div>
       )}
+
+      <AdminConfirmModal
+        open={Boolean(pendingDeleteCampaign)}
+        title="Delete Campaign"
+        description={`Are you sure you want to delete campaign "${
+          pendingDeleteCampaign?.name || 'this campaign'
+        }"? Campaigns referenced by existing gift links cannot be deleted.`}
+        confirmLabel="Delete Campaign"
+        errorMessage={deleteError}
+        loading={deletingCampaign}
+        onConfirm={handleConfirmDelete}
+        onClose={() => {
+          if (!deletingCampaign) {
+            setPendingDeleteCampaign(null);
+            setDeleteError(null);
+          }
+        }}
+      />
     </AdminLayout>
   );
 };

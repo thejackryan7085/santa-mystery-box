@@ -77,6 +77,10 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ authError, children })
                   <img
                     src={getVictoriaLogoUrl()}
                     alt="Victoria Smith Logo"
+                    width={56}
+                    height={56}
+                    decoding="async"
+                    loading="lazy"
                     referrerPolicy="no-referrer"
                     onError={() => setLogoError(true)}
                     className="h-full w-full object-cover object-[50%_25%]"
@@ -201,7 +205,10 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ authError, children })
 
         {/* Main Card Stack */}
         {authError ? (
-          <div className="rounded-2xl border border-[#991B1B]/65 bg-gradient-to-b from-[#0D1F3A]/96 to-[#050D1A]/99 p-7 text-center shadow-[0_24px_65px_rgba(2,6,14,0.75)]">
+          <div
+            role="alert"
+            className="rounded-2xl border border-[#991B1B]/65 bg-gradient-to-b from-[#0D1F3A]/96 to-[#050D1A]/99 p-7 text-center shadow-[0_24px_65px_rgba(2,6,14,0.75)]"
+          >
             <p className="font-display text-lg font-bold tracking-wide text-rose-300">{authError}</p>
             <p className="mt-2 text-xs sm:text-sm text-[#C9D8E8]">
               Signed in as <span className="font-mono-tabular text-[#F8FCFF]">{adminEmail}</span>.

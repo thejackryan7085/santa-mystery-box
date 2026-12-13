@@ -8,10 +8,21 @@ export const AdminSettingsPage: React.FC = () => {
   const [settings, setSettings] = useState<AdminSettings | null>(null);
   const [saving, setSaving] = useState(false);
   const [savedMsg, setSavedMsg] = useState<string | null>(null);
+  const [saveError, setSaveError] = useState<string | null>(null);
+  const [authError, setAuthError] = useState<string | null>(null);
   const [confirmReset, setConfirmReset] = useState(false);
 
   useEffect(() => {
-    void giftDataService.getSettings().then(setSettings);
+    void giftDataService
+      .getSettings()
+      .then(setSettings)
+      .catch(() => {
+        setSettings({
+          brandName: 'VICTORIA SMITH',
+          campaignHeadline: "Santa's Mystery Gift Box",
+          defaultExpiryDays: 30,
+        });
+      });
   }, []);
 
   const handleSave = async (e: React.FormEvent) => {
@@ -19,10 +30,32 @@ export const AdminSettingsPage: React.FC = () => {
     if (!settings) return;
     setSaving(true);
     setSavedMsg(null);
-    const updated = await giftDataService.updateSettings(settings);
-    setSettings(updated);
-    setSaving(false);
-    setSavedMsg('Settings saved to local demo store.');
+    setSaveError(null);
+    setAuthError(null);
+    try {
+      const updated = await giftDataService.updateSettings(settings);
+      setSettings(updated);
+      setSavedMsg(
+        giftDataService.isDemoMode
+          ? 'Settings saved to local demo store.'
+          : 'Settings saved to Firestore.'
+      );
+    } catch (err) {
+      if (
+        err &&
+        typeof err === 'object' &&
+        ((err as { name?: string }).name === 'AdminAuthorizationError' ||
+          String((err as { code?: string }).code || '').includes('permission-denied'))
+      ) {
+        setAuthError('You are not an authorized admin');
+      } else {
+        setSaveError(
+          err instanceof Error ? err.message : 'Unable to save preferences right now.'
+        );
+      }
+    } finally {
+      setSaving(false);
+    }
   };
 
   const handleResetDemo = async () => {
@@ -34,7 +67,7 @@ export const AdminSettingsPage: React.FC = () => {
   };
 
   return (
-    <AdminLayout title="Settings">
+    <AdminLayout title="Settings" authError={authError}>
       <div className="max-w-2xl space-y-6">
         <section className="rounded-2xl border border-[#E9D29A]/40 bg-gradient-to-b from-[#0D1F3A]/96 via-[#081427]/98 to-[#050D1A]/99 p-6 shadow-[inset_0_1px_0_rgba(255,248,225,0.12),0_18px_46px_rgba(2,6,14,0.62)]">
           <h2 className="font-display text-base sm:text-lg font-bold tracking-[0.06em] bg-gradient-to-b from-[#FFF8E3] via-[#ECD396] to-[#C8A152] bg-clip-text text-transparent">
@@ -76,21 +109,38 @@ export const AdminSettingsPage: React.FC = () => {
 
               <div>
                 <label className="block text-xs font-medium tracking-wide text-[#C9D8E8] mb-1">
-                  Default Link Expiry (Days)
+                  Default Link Expiry (Days, 0 = No Expiry)
                 </label>
                 <input
                   type="number"
-                  min={1}
+                  min={0}
                   max={365}
                   value={settings.defaultExpiryDays}
-                  onChange={(e) =>
+                  onChange={(e) => {
+                    const parsed = Number(e.target.value);
                     setSettings((s) =>
-                      s ? { ...s, defaultExpiryDays: Number(e.target.value) || 30 } : s
-                    )
-                  }
+                      s
+                        ? {
+                            ...s,
+                            defaultExpiryDays: Number.isFinite(parsed)
+                              ? Math.max(0, Math.min(365, Math.floor(parsed)))
+                              : 0,
+                          }
+                        : s
+                    );
+                  }}
                   className="w-36 rounded-xl border border-[#E9D29A]/28 bg-[#040B16]/95 px-3.5 py-2.5 text-sm font-mono-tabular text-[#F8FCFF] focus:border-[#E9D29A] focus:ring-1 focus:ring-[#E9D29A]/35 focus:outline-none transition-all duration-200"
                 />
               </div>
+
+              {saveError && (
+                <div
+                  role="alert"
+                  className="rounded-xl border border-rose-400/40 bg-[#450A0A]/80 px-3.5 py-2 text-xs text-rose-100"
+                >
+                  {saveError}
+                </div>
+              )}
 
               {savedMsg && (
                 <div className="inline-flex items-center gap-2 text-xs text-emerald-300">

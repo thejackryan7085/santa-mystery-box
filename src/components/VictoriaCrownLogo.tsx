@@ -1,23 +1,23 @@
 import React, { useState } from 'react';
+import { ASSET_PATHS } from '../constants/assets';
 
 interface VictoriaCrownLogoProps {
   compact?: boolean;
   centered?: boolean;
   showImage?: boolean;
+  brandName?: string;
   className?: string;
 }
 
 export function getVictoriaLogoUrl(): string {
-  const base = import.meta.env.BASE_URL.endsWith('/')
-    ? import.meta.env.BASE_URL
-    : `${import.meta.env.BASE_URL}/`;
-  return `${base}assets/victoria-logo.jpg`;
+  return ASSET_PATHS.victoriaLogo();
 }
 
 export const VictoriaCrownLogo: React.FC<VictoriaCrownLogoProps> = ({
   compact = false,
   centered = false,
   showImage = true,
+  brandName = 'VICTORIA SMITH',
   className = '',
 }) => {
   const [imgError, setImgError] = useState(false);
@@ -37,6 +37,10 @@ export const VictoriaCrownLogo: React.FC<VictoriaCrownLogoProps> = ({
           <img
             src={getVictoriaLogoUrl()}
             alt="Victoria Smith crest logo"
+            width={44}
+            height={44}
+            decoding="async"
+            loading="lazy"
             referrerPolicy="no-referrer"
             onError={() => setImgError(true)}
             className="h-full w-full object-cover object-[50%_25%]"
@@ -85,7 +89,7 @@ export const VictoriaCrownLogo: React.FC<VictoriaCrownLogoProps> = ({
             compact ? 'text-[11px] sm:text-sm' : 'text-xs sm:text-[15px]'
           }`}
         >
-          VICTORIA SMITH
+          {brandName.trim() || 'VICTORIA SMITH'}
         </span>
 
         {/* Delicate snowflake hairline accent */}

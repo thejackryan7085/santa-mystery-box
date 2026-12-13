@@ -103,7 +103,10 @@ export const AdminLoginPage: React.FC = () => {
             </div>
 
             {error && (
-              <div className="rounded-xl border border-rose-400/40 bg-[#7F1D1D]/25 px-4 py-2.5 text-xs text-rose-200">
+              <div
+                role="alert"
+                className="rounded-xl border border-rose-400/40 bg-[#7F1D1D]/25 px-4 py-2.5 text-xs text-rose-200"
+              >
                 {error}
               </div>
             )}
